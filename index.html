@@ -1,0 +1,2799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#800020">
+<meta name="description" content="MargPulse — Interactive highway safety copilot and golden-hour emergency response prototype.">
+<title>MargPulse — Every Second Matters</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --wine:#800020;
+ --wine-dark:#600018;
+ --rose:#f8e9ee;
+ --pale:#fdf5f7;
+ --navy:#10233f;
+ --blue:#203a5f;
+ --bg:#fafaf9;
+ --white:#fff;
+ --text:#172033;
+ --muted:#526174;
+ --border:#e2e5ea;
+ --green:#087a55;
+ --green-bg:#e8f6ef;
+ --amber:#a65300;
+ --amber-bg:#fff3df;
+ --red:#bf1d2d;
+ --red-bg:#fff0f1;
+ --radius:16px;
+ --head:"Space Grotesk",Arial,sans-serif;
+ --body:"Inter",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+ margin:0;
+ color:var(--text);
+ background:var(--bg);
+ font-family:var(--body);
+ font-size:16px;
+ line-height:1.6;
+}
+button,input,select,textarea{font:inherit}
+button,a,input,select{touch-action:manipulation}
+button,a{transition:background .18s,color .18s,transform .18s}
+button{cursor:pointer}
+button:disabled{opacity:.48;cursor:not-allowed}
+a{text-decoration:none;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,
+select:focus-visible{
+ outline:3px solid #3469bb;
+ outline-offset:4px;
+}
+h1,h2,h3,h4{
+ font-family:var(--head);
+ color:var(--navy);
+ line-height:1.15;
+ letter-spacing:-.035em;
+ margin:0 0 16px;
+}
+h1{font-size:clamp(38px,5.5vw,76px)}
+h2{font-size:clamp(28px,3.4vw,44px)}
+h3{font-size:22px}
+h4{font-size:18px}
+p{margin:0 0 16px;color:var(--muted)}
+small{font-size:13px;color:var(--muted)}
+img,svg{max-width:100%}
+[hidden]{display:none!important}
+.container{width:min(1240px,calc(100% - 80px));margin:auto}
+section{padding:88px 0}
+.brand{
+ display:inline-flex;
+ gap:10px;
+ align-items:center;
+ font:700 26px var(--head);
+ letter-spacing:-1.2px;
+ color:var(--navy);
+ white-space:nowrap;
+}
+.brand b{color:var(--wine)}
+.brand svg{width:40px;height:40px;flex-shrink:0}
+.topbar{
+ background:white;
+ border-bottom:1px solid var(--border);
+ position:sticky;
+ top:0;
+ z-index:50;
+}
+.nav{
+ min-height:78px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:24px;
+}
+.navlinks{display:flex;gap:28px;align-items:center}
+.navlinks a{font-size:14px;font-weight:600;color:var(--muted)}
+.navlinks a:hover{color:var(--wine)}
+.btn{
+ min-height:48px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ padding:12px 21px;
+ border-radius:10px;
+ border:1px solid transparent;
+ background:var(--wine);
+ color:white;
+ font-weight:600;
+ font-size:14px;
+ line-height:1.4;
+ text-align:center;
+}
+.btn:hover:not(:disabled){background:var(--wine-dark)}
+.btn.secondary{background:white;border-color:var(--border);color:var(--navy)}
+.btn.secondary:hover{background:var(--rose);border-color:#debfc9}
+.btn.navy{background:var(--navy)}
+.btn.navy:hover{background:var(--blue)}
+.btn.danger{background:var(--red)}
+.btn.danger:hover{background:#9e1320}
+.btn.safe{background:var(--green)}
+.btn.small{padding:10px 15px;min-height:44px;font-size:13px}
+.btn.full{width:100%}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.menu-btn{display:none}
+.eyebrow{
+ color:var(--wine);
+ font-size:12px;
+ text-transform:uppercase;
+ font-weight:700;
+ letter-spacing:1.6px;
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin-bottom:20px;
+}
+.eyebrow:before{
+ content:"";width:22px;height:2px;background:var(--wine);
+}
+.hero{
+ display:grid;
+ grid-template-columns:1.02fr 1fr;
+ gap:64px;
+ align-items:center;
+ padding-top:96px;
+ padding-bottom:88px;
+}
+.hero h1 span{color:var(--wine)}
+.hero p{font-size:18px;max-width:540px;line-height:1.8}
+.hero .row{margin:30px 0 20px}
+.hero .btn{min-height:54px}
+.hero-note{font-size:13px;color:var(--muted)}
+.hero-visual{
+ border:1px solid var(--border);
+ border-radius:24px;
+ background:white;
+ padding:22px;
+ min-width:0;
+}
+.visual-top{margin-bottom:18px}
+.map{
+ overflow:hidden;
+ border-radius:12px;
+ background:#f0f3ef;
+ position:relative;
+}
+.map svg{width:100%;height:auto;display:block}
+.map-footer{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+ padding-top:20px;
+}
+.map-footer strong{font:700 24px var(--head);color:var(--navy);display:block}
+.map-footer small{display:block;font-size:12px}
+.badge{
+ display:inline-flex;
+ gap:6px;
+ align-items:center;
+ background:var(--rose);
+ color:var(--wine);
+ padding:5px 10px;
+ border-radius:6px;
+ font-size:12px;
+ font-weight:600;
+ line-height:1.5;
+}
+.badge.green{background:var(--green-bg);color:var(--green)}
+.badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.dot{
+ display:inline-block;
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:currentColor;
+}
+.white{background:white}
+.section-title{max-width:720px;margin-bottom:40px}
+.section-title p{font-size:17px}
+.grid2,.grid3,.grid4{
+ display:grid;
+ gap:22px;
+}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{
+ background:white;
+ border:1px solid var(--border);
+ border-radius:var(--radius);
+ padding:26px;
+ min-width:0;
+}
+.card p:last-child{margin-bottom:0}
+.card h3{margin-bottom:12px}
+.feature-number{
+ display:grid;
+ place-items:center;
+ width:46px;
+ height:46px;
+ background:var(--rose);
+ color:var(--wine);
+ border-radius:12px;
+ font:700 20px var(--head);
+ margin-bottom:24px;
+}
+.feature-card{display:flex;flex-direction:column}
+.feature-card p{flex:1}
+.text-link{
+ color:var(--wine);
+ font-weight:600;
+ font-size:14px;
+ border:0;
+ background:none;
+ padding:8px 0;
+ text-align:left;
+}
+.stat strong{
+ font:700 clamp(30px,3.5vw,46px) var(--head);
+ color:var(--wine);
+ display:block;
+ letter-spacing:-1.5px;
+}
+.stat p{font-size:14px;margin:10px 0 0}
+.steps{display:flex;flex-direction:column;gap:20px}
+.step{display:flex;gap:18px}
+.step-index{
+ flex:0 0 38px;
+ height:38px;
+ display:grid;
+ place-items:center;
+ background:var(--rose);
+ border-radius:10px;
+ font-weight:700;
+ color:var(--wine);
+}
+.step h4{margin:5px 0 7px}
+.step p{font-size:14px}
+.code{
+ padding:18px;
+ border-radius:12px;
+ color:#f8fafc;
+ background:var(--navy);
+ overflow-wrap:anywhere;
+ font:14px/1.8 monospace;
+ margin:16px 0;
+}
+.cta{
+ padding:60px;
+ border-radius:24px;
+ background:var(--navy);
+ color:white;
+}
+.cta h2,.cta p{color:white}
+.cta p{color:#d7dfeb;max-width:620px}
+.cta .btn{background:white;color:var(--wine)}
+.cta .btn:hover{background:var(--rose)}
+footer{border-top:1px solid var(--border);padding:32px 0}
+footer p{font-size:13px;margin-top:16px}
+details{padding:20px 0;border-bottom:1px solid var(--border)}
+summary{cursor:pointer;font-weight:600;color:var(--navy)}
+details p{margin:15px 0 0}
+.app-shell{
+ display:grid;
+ grid-template-columns:228px minmax(0,1fr);
+ min-height:calc(100vh - 78px);
+}
+.sidebar{
+ background:white;
+ padding:26px 14px;
+ border-right:1px solid var(--border);
+}
+.sidebar-inner{
+ position:sticky;
+ top:100px;
+}
+.side-label{
+ font-size:11px;
+ letter-spacing:1.5px;
+ font-weight:700;
+ color:var(--muted);
+ padding:0 14px 12px;
+}
+.side-btn{
+ display:flex;
+ width:100%;
+ align-items:center;
+ gap:11px;
+ min-height:48px;
+ background:transparent;
+ border:0;
+ border-radius:9px;
+ color:var(--muted);
+ text-align:left;
+ padding:12px 14px;
+ font-size:14px;
+ font-weight:500;
+ margin-bottom:5px;
+}
+.side-btn:hover,.side-btn.active{
+ background:var(--rose);
+ color:var(--wine);
+ font-weight:600;
+}
+.side-btn svg{width:19px;height:19px;flex-shrink:0}
+.workspace{
+ min-width:0;
+ padding:34px;
+ max-width:1600px;
+ width:100%;
+ margin:0 auto;
+}
+.workspace h2{font-size:clamp(28px,3vw,38px)}
+.page-head{margin-bottom:26px}
+.page-head p{margin:5px 0}
+.demo-banner{
+ background:var(--pale);
+ border:1px solid #edd6de;
+ color:var(--wine);
+ padding:12px 16px;
+ border-radius:10px;
+ font-size:13px;
+ margin-bottom:24px;
+}
+.app-grid{
+ display:grid;
+ grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);
+ gap:20px;
+ align-items:start;
+}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.metric{
+ display:flex;flex-direction:column;gap:6px;
+}
+.metric strong{
+ font:700 30px var(--head);
+ color:var(--navy);
+ letter-spacing:-1px;
+}
+.metric small{font-weight:500}
+.gauge{
+ margin:18px auto 12px;
+ max-width:300px;
+ position:relative;
+ text-align:center;
+}
+.gauge svg{display:block;width:100%}
+.gauge-value{
+ position:absolute;
+ top:37%;
+ left:0;
+ right:0;
+ line-height:1;
+}
+.gauge-value strong{
+ display:block;
+ font:700 68px/1 var(--head);
+ color:var(--navy);
+ letter-spacing:-4px;
+}
+.gauge-value span{font-size:14px;color:var(--muted)}
+.gauge-track{fill:none;stroke:#ecedef;stroke-width:13;stroke-linecap:round}
+.gauge-fill{
+ fill:none;
+ stroke:var(--wine);
+ stroke-width:13;
+ stroke-linecap:round;
+ transition:stroke-dashoffset .2s;
+}
+.control{margin:20px 0}
+label{display:block;font-size:14px;font-weight:600;color:var(--navy);margin-bottom:8px}
+input[type=range]{width:100%;accent-color:var(--wine);min-height:34px}
+input[type=number],input[type=text],select,textarea{
+ width:100%;
+ min-height:48px;
+ padding:11px 12px;
+ background:white;
+ color:var(--text);
+ border:1px solid #cbd1da;
+ border-radius:9px;
+ min-width:0;
+}
+input[type=checkbox]{accent-color:var(--wine);width:19px;height:19px}
+.switch-label{display:flex;align-items:center;gap:8px;margin:0}
+.separator{height:1px;background:var(--border);margin:20px 0}
+.alert{
+ padding:16px;
+ border-radius:11px;
+ background:var(--amber-bg);
+ color:var(--amber);
+ font-size:14px;
+ margin:15px 0;
+}
+.alert strong{display:block;margin-bottom:5px}
+.alert.success{background:var(--green-bg);color:var(--green)}
+.alert.critical{background:var(--red-bg);color:var(--red)}
+.info-row{
+ display:flex;justify-content:space-between;gap:16px;
+ padding:12px 0;border-bottom:1px solid var(--border);
+ font-size:14px;
+}
+.info-row:last-child{border-bottom:0}
+.info-row span{color:var(--muted)}
+.info-row b{text-align:right;overflow-wrap:anywhere}
+.telemetry{font-family:monospace;overflow-wrap:anywhere}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+th{background:#f5f6f8;font-size:12px;color:var(--muted);font-weight:600}
+td,th{padding:14px 16px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:0}
+.timeline{display:flex;flex-direction:column;gap:0}
+.log{
+ display:flex;
+ align-items:flex-start;
+ gap:14px;
+ padding:12px 0;
+ border-bottom:1px solid var(--border);
+ font-size:13px;
+}
+.log time{font-family:monospace;color:var(--muted);flex-shrink:0}
+.log:last-child{border:0}
+.log span{overflow-wrap:anywhere}
+.scenario{display:flex;flex-direction:column}
+.scenario p{flex:1;font-size:14px}
+.scenario .btn{margin-top:12px}
+.scenario .feature-number{margin-bottom:18px}
+.vision{
+ background:#111827;
+ border-radius:14px;
+ overflow:hidden;
+ position:relative;
+ margin:18px 0;
+}
+.vision svg{display:block;width:100%}
+.vision-tag{
+ position:absolute;
+ top:12px;left:12px;
+ color:white;
+ background:#263549;
+ padding:5px 10px;
+ font:12px monospace;
+ border-radius:5px;
+}
+.chart-row{margin:20px 0}
+.bar{background:#eceef2;height:12px;border-radius:5px;overflow:hidden;margin-top:8px}
+.bar-fill{height:100%;background:var(--wine);border-radius:5px;transition:width .25s}
+.hospital-card.recommended{border:2px solid var(--green)}
+.capabilities{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+.bed-controls{display:flex;gap:10px;align-items:center}
+.bed-controls button{min-width:44px}
+.empty{padding:32px 12px;text-align:center;color:var(--muted)}
+.modal{
+ position:fixed;inset:0;z-index:100;
+ display:grid;place-items:center;
+ padding:16px;background:#f8eef0;
+ overflow:auto;
+}
+.modal-box{
+ background:white;
+ max-width:460px;
+ width:100%;
+ border:1px solid #e8c9d1;
+ border-radius:22px;
+ padding:32px;
+ text-align:center;
+}
+.countdown{
+ width:150px;height:150px;
+ margin:25px auto;
+ border-radius:50%;
+ border:8px solid #f7d7dd;
+ display:grid;place-items:center;
+ font:700 68px var(--head);
+ color:var(--red);
+}
+.toast{
+ position:fixed;right:24px;bottom:24px;
+ background:var(--navy);color:white;
+ max-width:calc(100% - 32px);
+ padding:16px 20px;
+ border-radius:12px;
+ font-size:14px;
+ z-index:120;
+}
+.mobile-select{display:none}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.road-vehicle{transition:transform .4s linear}
+#cameraVideo{width:100%;border-radius:12px;background:#101a2b}
+.guide-step{
+ display:flex;gap:16px;
+ padding:20px 0;
+ border-bottom:1px solid var(--border);
+}
+.guide-step p{margin:0}
+.guide-step h4{margin-bottom:8px}
+.guide-step .step-index{flex-shrink:0}
+@media(max-width:1100px){
+ .navlinks{gap:16px}
+ .hero{gap:32px}
+ .app-shell{grid-template-columns:190px minmax(0,1fr)}
+ .workspace{padding:24px}
+ .app-grid{grid-template-columns:1fr}
+ .workspace .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:850px){
+ .container{width:calc(100% - 48px)}
+ .navlinks{display:none}
+ .navlinks.open{
+  position:absolute;top:72px;left:0;right:0;
+  display:flex;flex-direction:column;
+  align-items:stretch;
+  gap:0;background:white;
+  border-bottom:1px solid var(--border);
+  padding:12px 24px;
+ }
+ .navlinks.open a{padding:14px 0}
+ .menu-btn{display:inline-flex}
+ .hero{grid-template-columns:1fr;padding-top:64px}
+ .hero h1{max-width:650px}
+ .grid3{grid-template-columns:1fr}
+ .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell{display:block}
+ .sidebar{display:none}
+ .mobile-select{
+  display:block;
+  background:white;
+  padding:12px 20px;
+  border-bottom:1px solid var(--border);
+ }
+ .workspace{padding:24px 20px 60px}
+ section{padding:64px 0}
+ .cta{padding:36px}
+}
+@media(max-width:600px){
+ .container{width:calc(100% - 32px)}
+ .nav{min-height:68px;gap:8px}
+ .navlinks.open{top:68px}
+ .brand{font-size:22px;gap:6px}
+ .brand svg{width:34px;height:34px}
+ .nav .btn{padding:10px 12px;font-size:13px}
+ .nav-actions{gap:6px}
+ .menu-btn{min-width:42px}
+ .hero{padding-top:55px;padding-bottom:58px;gap:36px}
+ .hero h1{font-size:clamp(38px,10vw,50px)}
+ .hero p{font-size:16px}
+ .hero .row{flex-direction:column;align-items:stretch}
+ .hero-visual{padding:14px;border-radius:16px}
+ .visual-top{font-size:13px}
+ .map-footer strong{font-size:22px}
+ .map-footer small{font-size:11px}
+ .eyebrow{font-size:10px;letter-spacing:1.1px}
+ .grid2,.workspace .grid3{grid-template-columns:1fr}
+ .grid4,.grid2,.grid3{gap:14px}
+ .card{padding:18px}
+ .stat{padding:16px}
+ .stat strong{font-size:29px}
+ .stat p{font-size:13px}
+ .workspace{padding:20px 16px 60px}
+ .workspace h2{font-size:29px}
+ .metric{padding:15px}
+ .metric strong{font-size:26px}
+ .metric small{font-size:12px}
+ .mobile-select{padding:12px 16px}
+ .cta{padding:26px 20px}
+ .modal-box{padding:24px 18px}
+ .toast{left:16px;right:16px;bottom:16px}
+ .info-row{font-size:13px}
+ .form-grid{gap:10px}
+ .app-grid,.stack{gap:16px}
+ .gauge-value strong{font-size:60px}
+ .btn{padding:12px 16px}
+ .page-head .row{align-items:flex-start}
+ .step{gap:12px}
+ .guide-step{gap:12px}
+}
+@media(max-width:380px){
+ .brand{font-size:20px}
+ .brand svg{width:30px}
+ .nav .btn{font-size:12px;padding:9px}
+ .hero h1{font-size:36px}
+ .nav{gap:5px}
+ .map-footer{gap:6px}
+ .metric strong{font-size:23px}
+ .card{padding:16px}
+ .eyebrow{letter-spacing:.6px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{
+  scroll-behavior:auto!important;
+  animation:none!important;
+  transition:none!important;
+ }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+ <div class="container nav">
+  <a class="brand" href="#home" onclick="showHome()">
+   <svg viewBox="0 0 44 44" aria-hidden="true">
+    <rect width="44" height="44" rx="12" fill="#800020"/>
+    <path d="M7 31 L13 12 L21 27 L29 12 L37 31"
+     stroke="white" stroke-width="3.2" fill="none"
+     stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M6 24 H15 L19 18 L24 30 L28 24 H38"
+     stroke="#f2a6b9" stroke-width="2" fill="none"/>
+   </svg>
+   <span>Marg<b>Pulse</b></span>
+  </a>
+
+  <nav class="navlinks" id="navLinks">
+   <a href="#problem" onclick="showHome()">The Problem</a>
+   <a href="#solutions" onclick="showHome()">Solutions</a>
+   <a href="#technology" onclick="showHome()">Technology</a>
+   <a href="#about" onclick="showHome()">Roadmap</a>
+  </nav>
+
+  <div class="row nav-actions">
+   <button class="btn" id="launchButton" onclick="go('demo')">
+    Launch Demo ↗
+   </button>
+   <button class="btn secondary menu-btn"
+    aria-label="Open menu"
+    onclick="document.getElementById('navLinks').classList.toggle('open')">
+    ☰
+   </button>
+  </div>
+ </div>
+</header>
+
+<main id="landing">
+
+<section class="container hero" id="home">
+ <div>
+  <div class="eyebrow">Road Safety Hackathon 2027</div>
+  <h1>Every Second<br>Matters.<br><span>Every Life Matters.</span></h1>
+
+  <p>
+   An intelligent highway safety network designed to prevent collisions,
+   detect potential crashes and coordinate emergency response—even when
+   mobile data is unavailable.
+  </p>
+
+  <div class="row">
+   <button class="btn" onclick="go('demo')">
+    Launch Live Demo →
+   </button>
+   <a class="btn secondary" href="#solutions">
+    Explore How It Works
+   </a>
+  </div>
+
+  <div class="hero-note">
+   Smartphone-first · Offline-ready design · No additional roadside hardware
+  </div>
+ </div>
+
+ <div class="hero-visual">
+  <div class="row between visual-top">
+   <strong>NH-48 Safety Network</strong>
+   <span class="badge green">
+    <i class="dot"></i> Simulation
+   </span>
+  </div>
+
+  <div class="map" id="heroMap"></div>
+
+  <div class="map-footer">
+   <div><strong>04</strong><small>Blackspots</small></div>
+   <div><strong>04</strong><small>Ambulances</small></div>
+   <div><strong>05</strong><small>Hospitals</small></div>
+  </div>
+ </div>
+</section>
+
+<section class="white" id="problem">
+ <div class="container">
+  <div class="section-title">
+   <div class="eyebrow">The challenge</div>
+   <h2>Safer highways need more than faster ambulances.</h2>
+   <p>
+    From unlit rural junctions to emergency connectivity gaps,
+    MargPulse addresses prevention, detection and response together.
+   </p>
+  </div>
+
+  <div class="grid4">
+   <div class="card stat">
+    <strong>70.8%</strong>
+    <p>Road deaths occurring in rural areas</p>
+   </div>
+   <div class="card stat">
+    <strong>~70%</strong>
+    <p>Crashes associated with overspeeding</p>
+   </div>
+   <div class="card stat">
+    <strong>66.8%</strong>
+    <p>Combined two-wheeler and pedestrian deaths</p>
+   </div>
+   <div class="card stat">
+    <strong>36.3</strong>
+    <p>Deaths per 100 reported road accidents</p>
+   </div>
+  </div>
+
+  <p style="margin-top:20px;font-size:13px">
+   Figures reproduced from the submitted project proposal.
+   Original reporting years and official sources require verification.
+  </p>
+ </div>
+</section>
+
+<section id="solutions">
+ <div class="container">
+  <div class="section-title">
+   <div class="eyebrow">One connected platform</div>
+   <h2>Prevent. Detect. Respond.</h2>
+   <p>Three coordinated systems addressing all three hackathon themes.</p>
+  </div>
+
+  <div class="grid3">
+   <article class="card feature-card">
+    <div class="feature-number">01</div>
+    <h3>Prevent the crash.</h3>
+    <p>Monitor speed, identify upcoming blackspots and provide advance
+     voice warnings through a smartphone-first driver copilot.</p>
+    <button class="text-link" onclick="go('driver')">
+     Open Driver Copilot →
+    </button>
+   </article>
+
+   <article class="card feature-card">
+    <div class="feature-number">02</div>
+    <h3>Detect the danger.</h3>
+    <p>Experience night-time vulnerable-road-user detection,
+     time-to-collision calculations and potential crash detection.</p>
+    <button class="text-link" onclick="go('vision')">
+     Explore Vision System →
+    </button>
+   </article>
+
+   <article class="card feature-card">
+    <div class="feature-number">03</div>
+    <h3>Protect the injured.</h3>
+    <p>Coordinate demonstration emergency incidents, ambulance assignment
+     and capability-aware trauma centre recommendations.</p>
+    <button class="text-link" onclick="go('control')">
+     Open Control Room →
+    </button>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="white" id="technology">
+ <div class="container grid2">
+  <div>
+   <div class="eyebrow">Offline-first emergency response</div>
+   <h2>When mobile data stops, the workflow shouldn't.</h2>
+   <p>
+    MargPulse encodes essential accident telemetry into a compact
+    SMS-compatible message for a proposed cellular fallback.
+   </p>
+
+   <div class="code">MP-SOS|12.9362,79.8615|78|7.4|2W|0</div>
+
+   <button class="btn" onclick="go('sms')">
+    Try SMS Encoder & Decoder →
+   </button>
+   <p style="font-size:13px;margin-top:15px">
+    SMS delivery is simulated in this prototype and requires cellular
+    service in a real implementation.
+   </p>
+  </div>
+
+  <div class="steps">
+   <div class="step">
+    <div class="step-index">1</div>
+    <div>
+     <h4>Capture telemetry</h4>
+     <p>Location, speed, impact, vehicle type and rollover status.</p>
+    </div>
+   </div>
+   <div class="step">
+    <div class="step-index">2</div>
+    <div>
+     <h4>Check connectivity</h4>
+     <p>Choose the demonstration online, SMS or queued route.</p>
+    </div>
+   </div>
+   <div class="step">
+    <div class="step-index">3</div>
+    <div>
+     <h4>Decode and evaluate</h4>
+     <p>Validate the message and calculate a demonstration severity score.</p>
+    </div>
+   </div>
+   <div class="step">
+    <div class="step-index">4</div>
+    <div>
+     <h4>Coordinate response</h4>
+     <p>Recommend resources based on availability and capabilities.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="about">
+ <div class="container">
+  <div class="section-title">
+   <div class="eyebrow">Deployment roadmap</div>
+   <h2>From a working prototype to a connected safety network.</h2>
+  </div>
+
+  <div class="grid3">
+   <div class="card">
+    <span class="badge">Phase 01</span>
+    <h3 style="margin-top:18px">Corridor pilot</h3>
+    <p>Validate the copilot with selected fleets and highway users,
+     using verified road geometry and blackspot datasets.</p>
+   </div>
+   <div class="card">
+    <span class="badge">Phase 02</span>
+    <h3 style="margin-top:18px">On-device AI</h3>
+    <p>Develop and validate native Android sensor processing,
+     optimized detection models and native SMS capabilities.</p>
+   </div>
+   <div class="card">
+    <span class="badge">Phase 03</span>
+    <h3 style="margin-top:18px">Authorized integration</h3>
+    <p>Work towards approved 108/112 integration, road-network routing
+     and confirmed hospital readiness feeds.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="white">
+ <div class="container">
+  <div class="section-title">
+   <div class="eyebrow">Frequently asked questions</div>
+   <h2>Know the platform.</h2>
+  </div>
+
+  <details>
+   <summary>Does MargPulse require additional roadside hardware?</summary>
+   <p>The proposed architecture prioritizes existing smartphones and
+    compatible cameras. Production reliability requires device testing.</p>
+  </details>
+  <details>
+   <summary>Will it work without internet connectivity?</summary>
+   <p>This single-file prototype can run locally. Its emergency queue and
+    encoder work without a backend. Actual SMS delivery requires cellular
+    service and an appropriate native or authorized gateway integration.</p>
+  </details>
+  <details>
+   <summary>Can it dispatch a real ambulance?</summary>
+   <p>No. All dispatch operations in this demonstration are fictional.
+    In a real emergency in India, contact 112 or the relevant emergency service.</p>
+  </details>
+  <details>
+   <summary>How are hospitals recommended?</summary>
+   <p>The demonstration compares configured capabilities, readiness,
+    bed availability and sample distance. It does not replace professional
+    clinical destination decisions.</p>
+  </details>
+ </div>
+</section>
+
+<section>
+ <div class="container">
+  <div class="cta">
+   <div class="eyebrow" style="color:#f1bdcc">
+    Interactive prototype
+   </div>
+   <h2>Experience the Golden-Hour workflow.</h2>
+   <p>Trigger a simulated collision and follow every step from detection
+    to hospital handover.</p>
+   <button class="btn" onclick="go('demo')">
+    Open Simulation Centre →
+   </button>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="container">
+  <div class="row between">
+   <div class="brand">Marg<b>Pulse</b></div>
+   <small>Road Safety Hackathon 2027 · RBG Labs / IITM CoERS submission</small>
+  </div>
+  <p>
+   Independent hackathon prototype. Not an authorized emergency service
+   or clinically validated medical device.
+  </p>
+ </div>
+</footer>
+</main>
+
+<!-- APPLICATION -->
+
+<div id="application" hidden>
+ <div class="mobile-select">
+  <label for="mobileNav">Workspace</label>
+  <select id="mobileNav" onchange="go(this.value)"></select>
+ </div>
+
+ <div class="app-shell">
+  <aside class="sidebar">
+   <div class="sidebar-inner">
+    <div class="side-label">WORKSPACE</div>
+    <div id="sideNav"></div>
+    <div class="separator"></div>
+    <button class="side-btn" onclick="showHome()">← Back to website</button>
+    <button class="side-btn" onclick="resetDemo()">↻ Reset demonstration</button>
+   </div>
+  </aside>
+
+  <main class="workspace">
+   <div class="demo-banner">
+    <strong>Interactive demonstration</strong> · Fictional resources.
+    No real emergency services are contacted.
+   </div>
+   <div id="page"></div>
+  </main>
+ </div>
+</div>
+
+<!-- EMERGENCY DIALOG -->
+
+<div class="modal" id="crashModal" hidden
+ role="alertdialog" aria-modal="true" aria-labelledby="crashHeading">
+ <div class="modal-box">
+  <span class="badge red">CRASH SIMULATION</span>
+
+  <h2 id="crashHeading" style="margin-top:22px;color:var(--red)">
+   Potential Crash Detected
+  </h2>
+
+  <p>Sending a demonstration SOS in</p>
+
+  <div class="countdown" id="countdown" aria-live="polite">10</div>
+
+  <p>seconds</p>
+
+  <div id="crashDetails"></div>
+
+  <button class="btn safe full" id="cancelCrashButton"
+   style="min-height:64px;font-size:17px;margin-top:20px"
+   onclick="cancelCrash()">
+   I'M SAFE — CANCEL
+  </button>
+
+  <button class="btn danger full" style="margin-top:12px"
+   onclick="sendSOS()">
+   Send Demo SOS Now
+  </button>
+
+  <p style="font-size:12px;margin:16px 0 0">
+   No actual emergency calls or messages will be sent.
+  </p>
+ </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const KEY = "margpulse-demo-v1";
+
+const pages = [
+ ["demo","Simulation Centre","M3 3h18v18H3z M9 7l7 5-7 5z"],
+ ["driver","Driver Copilot","M3 17a9 9 0 1 1 18 0 M12 12l5-5 M5 17h14"],
+ ["vision","Night Vision","M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"],
+ ["sms","Offline SOS","M3 4h18v13H8l-5 4z M7 9h10 M7 13h6"],
+ ["control","Control Room","M3 3h8v8H3z M14 3h7v5h-7z M3 14h8v7H3z M14 11h7v10h-7z"],
+ ["ambulance","Ambulances","M2 6h12v12H2z M14 10h5l3 4v4h-8 M6 9v6 M3 12h6"],
+ ["hospital","Hospitals","M4 21V3h16v18 M9 21v-5h6v5 M12 6v7 M8 9.5h8"],
+ ["bystander","Bystander Guide","M12 21S3 15 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 7-9 13-9 13z"],
+ ["analytics","Analytics","M4 20V10 M10 20V4 M16 20v-7 M22 20H2"],
+ ["settings","Settings","M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"]
+];
+
+const stages = [
+ "SOS Received",
+ "Ambulance Assigned",
+ "Assignment Accepted",
+ "En Route",
+ "Reached Accident Location",
+ "Patient Pickup Confirmed",
+ "Transporting to Hospital",
+ "Reached Hospital",
+ "Handover Confirmed",
+ "Mission Completed"
+];
+
+const blackspots = [
+ {name:"Village Junction",at:1000,limit:50},
+ {name:"Unlit Curve",at:3500,limit:40},
+ {name:"Two-Wheeler Crossing",at:6200,limit:50},
+ {name:"Market Entry",at:8500,limit:30}
+];
+
+function initialState(){
+ return {
+  speed:78,
+  position:500,
+  vehicle:"2W",
+  impact:7.4,
+  rollover:false,
+  network:"online",
+  voice:true,
+  language:"en",
+  incidents:[],
+  misses:[],
+  logs:[],
+  cancelled:0,
+  queue:[],
+  nextId:1,
+  ambulances:[
+   {id:"ALS-01",type:"ALS",distance:8.4,status:"Available"},
+   {id:"ALS-02",type:"ALS",distance:3.2,status:"Available"},
+   {id:"BLS-01",type:"BLS",distance:2.1,status:"Available"},
+   {id:"BLS-02",type:"BLS",distance:5.7,status:"Available"}
+  ],
+  hospitals:[
+   {id:1,name:"PHC A",type:"Primary Health Centre",distance:2.1,ct:false,icu:false,blood:false,beds:4,ready:true},
+   {id:2,name:"PHC B",type:"Primary Health Centre",distance:4.8,ct:false,icu:false,blood:false,beds:6,ready:true},
+   {id:3,name:"Trauma Centre A",type:"Level 1 Trauma Centre",distance:8.2,ct:true,icu:true,blood:true,beds:3,ready:true},
+   {id:4,name:"Trauma Centre B",type:"Level 2 Trauma Centre",distance:12.5,ct:true,icu:true,blood:true,beds:5,ready:true},
+   {id:5,name:"Trauma Centre C",type:"Level 1 Trauma Centre",distance:15.3,ct:true,icu:true,blood:true,beds:8,ready:true}
+  ]
+ };
+}
+
+let state = initialState();
+
+try{
+ const saved=JSON.parse(localStorage.getItem(KEY));
+ if(saved && Array.isArray(saved.incidents) && saved.hospitals){
+  state=saved;
+ }
+}catch(e){}
+
+let currentPage="demo";
+let driving=false;
+let crashActive=false;
+let crashTimer=null;
+let pendingCrash=null;
+let activeId=null;
+let lastWarning="";
+let toastTimer=null;
+let cameraStream=null;
+let visionDistance=35;
+let visionSpeed=72;
+let visionObject="Pedestrian";
+let realGPS=null;
+let speechEnabled=false;
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(state));
+ }catch(e){}
+}
+
+function escapeHTML(value){
+ return String(value)
+  .replaceAll("&","&amp;")
+  .replaceAll("<","&lt;")
+  .replaceAll(">","&gt;")
+  .replaceAll('"',"&quot;")
+  .replaceAll("'","&#039;");
+}
+
+function notify(message){
+ $("toast").textContent=message;
+ $("toast").hidden=false;
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").hidden=true,3500);
+}
+
+function log(message){
+ state.logs.unshift({
+  time:new Date().toLocaleTimeString("en-IN",{hour12:false}),
+  message
+ });
+ state.logs=state.logs.slice(0,150);
+ save();
+}
+
+function speak(message,lang="en-IN",force=false){
+ if(!force&&!state.voice)return;
+ if(!("speechSynthesis" in window)){
+  notify("Voice narration is unavailable in this browser.");
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(message);
+ utterance.lang=lang;
+ utterance.rate=.93;
+ speechSynthesis.speak(utterance);
+}
+
+function icon(path){
+ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+ stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+ aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+$("sideNav").innerHTML=pages.map(p=>
+ `<button class="side-btn" id="side-${p[0]}" onclick="go('${p[0]}')">
+ ${icon(p[2])}${p[1]}</button>`).join("");
+
+$("mobileNav").innerHTML=pages.map(p=>
+ `<option value="${p[0]}">${p[1]}</option>`).join("");
+
+function showHome(){
+ stopCamera();
+ driving=false;
+ save();
+ $("landing").hidden=false;
+ $("application").hidden=true;
+ $("launchButton").textContent="Launch Demo ↗";
+ $("navLinks").classList.remove("open");
+ window.scrollTo(0,0);
+}
+
+function go(page){
+ if(!pages.some(p=>p[0]===page))return;
+ if(currentPage==="vision"&&page!=="vision")stopCamera();
+
+ currentPage=page;
+ $("landing").hidden=true;
+ $("application").hidden=false;
+ $("launchButton").textContent="Demo Centre";
+ $("navLinks").classList.remove("open");
+ $("mobileNav").value=page;
+
+ pages.forEach(p=>{
+  $("side-"+p[0]).classList.toggle("active",p[0]===page);
+ });
+
+ render();
+ window.scrollTo(0,0);
+}
+
+function render(){
+ const views={
+  demo:renderDemo,
+  driver:renderDriver,
+  vision:renderVision,
+  sms:renderSMS,
+  control:renderControl,
+  ambulance:renderAmbulance,
+  hospital:renderHospital,
+  bystander:renderBystander,
+  analytics:renderAnalytics,
+  settings:renderSettings
+ };
+
+ $("page").innerHTML=views[currentPage]();
+
+ if(currentPage==="driver")updateDriver();
+ if(currentPage==="vision"){
+  updateVision();
+  if(cameraStream&&$("cameraVideo")){
+   $("cameraVideo").srcObject=cameraStream;
+   $("cameraVideo").hidden=false;
+  }
+ }
+}
+
+function pageHead(title,description){
+ return `<div class="page-head">
+  <h2>${title}</h2><p>${description}</p>
+ </div>`;
+}
+
+function info(label,value){
+ return `<div class="info-row">
+ <span>${label}</span><b>${value}</b></div>`;
+}
+
+function metric(label,value){
+ return `<div class="card metric">
+ <small>${label}</small><strong>${value}</strong></div>`;
+}
+
+function getIncident(){
+ return state.incidents.find(i=>i.id===activeId)||state.incidents[0];
+}
+
+function severity(t){
+ return Math.min(100,Math.round(
+  Math.min(t.speed/120,1)*25+
+  Math.min(t.impact/10,1)*45+
+  (t.rollover?15:0)+
+  (t.vehicle==="PED"?15:t.vehicle==="2W"?12:3)
+ ));
+}
+
+function classification(score){
+ return score>=75?"Critical":score>=50?"High":score>=25?"Moderate":"Low";
+}
+
+function severityBadge(score){
+ const cls=score>=75?"red":score>=25?"amber":"green";
+ return `<span class="badge ${cls}">${classification(score)} · ${score}/100</span>`;
+}
+
+function recommendAmbulance(score){
+ const available=state.ambulances.filter(a=>a.status==="Available");
+ return available.sort((a,b)=>{
+  const preference=x=>score>=50&&x.type==="ALS"?0:1;
+  return preference(a)-preference(b)||a.distance-b.distance;
+ })[0];
+}
+
+function recommendHospital(score){
+ return state.hospitals.filter(h=>
+  h.ready&&h.beds>0&&(score<50||(h.ct&&h.icu&&h.blood))
+ ).sort((a,b)=>a.distance-b.distance)[0];
+}
+
+/* ORIGINAL SCHEMATIC HIGHWAY VISUALIZATION */
+
+function drawMap(progress=0,incident=false,stage=0){
+ const points=[
+  [42,315],[95,285],[140,215],[212,195],
+  [260,132],[342,130],[408,72],[478,52]
+ ];
+
+ function along(t){
+  t=Math.max(0,Math.min(.999,t));
+  const n=t*(points.length-1);
+  const i=Math.floor(n);
+  const f=n-i;
+  return [
+   points[i][0]+(points[i+1][0]-points[i][0])*f,
+   points[i][1]+(points[i+1][1]-points[i][1])*f
+  ];
+ }
+
+ const car=along(progress);
+ const ambulance=along(Math.max(0,progress-.32+stage*.08));
+ const path=points.map(p=>p.join(",")).join(" ");
+
+ const hospitals=[
+  [86,148],[195,260],[291,66],[397,201],[458,107]
+ ];
+
+ return `<svg viewBox="0 0 520 365" role="img"
+ aria-label="Schematic demonstration highway with blackspots and hospitals">
+
+ <rect width="520" height="365" fill="#eef2ee"/>
+
+ <path d="M0 23L135 0L178 73L91 120L0 94Z
+ M340 0L520 0L520 54L440 95Z
+ M300 250L520 206L520 365L385 365Z"
+ fill="#dce8da"/>
+
+ <g stroke="#d4ddd6" fill="none" stroke-width="2">
+  <path d="M0 112L130 157L229 58L520 182"/>
+  <path d="M51 0L99 365M236 0L188 365M406 0L454 365"/>
+  <path d="M0 237L520 274M0 60L520 332"/>
+  <path d="M0 340L350 25M147 365L520 110"/>
+ </g>
+
+ <path d="M15 4Q90 80 188 64T326 106T520 70"
+ stroke="#c4dce6" stroke-width="15" fill="none"/>
+
+ <g stroke="#fff" stroke-width="8" fill="none">
+  <path d="M86 148L140 215L195 260"/>
+  <path d="M291 66L260 132M397 201L342 130L458 107"/>
+ </g>
+
+ <polyline points="${path}" fill="none"
+ stroke="#b7c4d0" stroke-width="22"
+ stroke-linejoin="round" stroke-linecap="round"/>
+
+ <polyline points="${path}" fill="none"
+ stroke="#203a5f" stroke-width="15"
+ stroke-linejoin="round" stroke-linecap="round"/>
+
+ <polyline points="${path}" fill="none"
+ stroke="#fff" stroke-width="1.5" stroke-dasharray="8 8"/>
+
+ ${[.1,.35,.62,.85].map(t=>{
+  const p=along(t);
+  return `<circle cx="${p[0]}" cy="${p[1]}" r="21"
+  fill="#f7c6a0" fill-opacity=".65"/>
+  <circle cx="${p[0]}" cy="${p[1]}" r="6"
+  fill="#a65300" stroke="white" stroke-width="2"/>`;
+ }).join("")}
+
+ ${hospitals.map((p,i)=>`
+  <g transform="translate(${p[0]} ${p[1]})">
+   <rect x="-12" y="-12" width="24" height="24" rx="6"
+    fill="${i<2?"#68788c":"#087a55"}" stroke="white" stroke-width="2"/>
+   <path d="M-6 0H6M0-6V6" stroke="white" stroke-width="3"/>
+  </g>`).join("")}
+
+ <g fill="#526174" font-size="12" font-family="Arial">
+  <text x="20" y="344">Sriperumbudur</text>
+  <text x="166" y="170">Kanchipuram</text>
+  <text x="395" y="33">Walajapet</text>
+  <text x="277" y="303">NH-48 DEMO</text>
+ </g>
+
+ <g transform="translate(${car[0]} ${car[1]})">
+  <circle r="17" fill="white" stroke="#800020" stroke-width="3"/>
+  <path d="M0-10L8 8L0 4L-8 8Z" fill="#800020"/>
+ </g>
+
+ ${incident?`
+  <g transform="translate(${car[0]+18} ${car[1]-20})">
+   <circle r="13" fill="#bf1d2d" stroke="white" stroke-width="2"/>
+   <text y="5" text-anchor="middle" font-weight="bold" fill="white">!</text>
+  </g>
+  ${stage>0?`
+  <g transform="translate(${ambulance[0]} ${ambulance[1]})">
+   <rect x="-15" y="-11" width="30" height="22" rx="5"
+    fill="white" stroke="#087a55" stroke-width="2"/>
+   <path d="M-6 0H6M0-6V6" stroke="#087a55" stroke-width="3"/>
+  </g>`:""}`:""}
+
+ <rect x="297" y="322" width="207" height="27" rx="6" fill="white"/>
+ <text x="400" y="340" text-anchor="middle" font-size="11"
+ fill="#526174" font-family="Arial">Schematic · Not for navigation</text>
+ </svg>`;
+}
+
+$("heroMap").innerHTML=drawMap(.47);
+
+/* SIMULATION CENTRE */
+
+function renderDemo(){
+ const scenarios=[
+  ["01","Overspeeding prevention","Approach a village blackspot and reduce speed to clear a warning.","startJourney()"],
+  ["02","Night-time pedestrian","Adjust closing speed and distance to calculate collision risk.","go('vision')"],
+  ["03","Two-wheeler accident","Trigger a potential collision and start a ten-second emergency countdown.","scenarioCrash('online')"],
+  ["04","Offline SMS fallback","Generate and decode compact emergency telemetry using a simulated SMS gateway.","scenarioCrash('sms')"],
+  ["05","Hospital capacity failure","Set the closest trauma centre to zero beds and rerun the recommendation.","capacityFailure()"],
+  ["06","False-alarm cancellation","Trigger a potential impact and cancel before the countdown finishes.","scenarioCrash('online')"],
+  ["07","Ambulance unavailable","Make ALS-02 unavailable and inspect the next suitable resource.","busyAmbulance()"],
+  ["08","No network available","Queue a demonstration SOS and restore connectivity to process it.","scenarioCrash('none')"]
+ ];
+
+ return pageHead("Simulation Centre",
+ "Choose a scenario or run the complete emergency response workflow.")+
+ `<div class="card" style="margin-bottom:22px;background:#10233f;color:white">
+ <div class="eyebrow" style="color:#efb8c9">Featured demonstration</div>
+ <h2 style="color:white">From collision to hospital handover.</h2>
+ <p style="color:#d4deec">Trigger a critical demonstration incident, assign an ambulance
+ and follow the complete response workflow.</p>
+ <div class="row">
+ <button class="btn" onclick="fullDemo()">Start Complete Demo →</button>
+ <button class="btn secondary" onclick="resetDemo()">Reset Demo</button>
+ </div></div>
+
+ <div class="grid4" style="margin-bottom:22px">
+ ${metric("Incidents",state.incidents.length)}
+ ${metric("Near misses",state.misses.length)}
+ ${metric("Available ambulances",state.ambulances.filter(a=>a.status==="Available").length)}
+ ${metric("Queued SOS",state.queue.length)}
+ </div>
+
+ <div class="grid3">
+ ${scenarios.map(s=>`
+ <article class="card scenario">
+ <div class="feature-number">${s[0]}</div>
+ <h3>${s[1]}</h3>
+ <p>${s[2]}</p>
+ <button class="btn secondary full" onclick="${s[3]}">Start Scenario →</button>
+ </article>`).join("")}
+ </div>
+ <div class="row" style="margin-top:24px">
+ <button class="btn secondary" onclick="go('control')">Control Room</button>
+ <button class="btn secondary" onclick="go('bystander')">Bystander Guide</button>
+ </div>`;
+}
+
+function fullDemo(){
+ state.speed=105;
+ state.impact=9.5;
+ state.vehicle="2W";
+ state.rollover=true;
+ state.network="online";
+ state.position=3500;
+ save();
+ go("driver");
+ triggerCrash();
+}
+
+function scenarioCrash(network){
+ state.network=network;
+ state.vehicle="2W";
+ state.speed=78;
+ state.impact=7.4;
+ state.rollover=false;
+ save();
+ go("driver");
+ triggerCrash();
+}
+
+function startJourney(){
+ state.position=500;
+ state.speed=82;
+ lastWarning="";
+ driving=true;
+ save();
+ go("driver");
+ speak("Journey started. Accident prone zone ahead. Please reduce speed.");
+}
+
+function capacityFailure(){
+ state.hospitals[2].beds=0;
+ log("Trauma Centre A capacity changed to zero.");
+ go("hospital");
+ notify("Trauma Centre A is full. Recommendation recalculated.");
+}
+
+function busyAmbulance(){
+ const a=state.ambulances.find(a=>a.id==="ALS-02");
+ if(a.status==="Available")a.status="Maintenance";
+ log("ALS-02 marked unavailable for demonstration.");
+ go("ambulance");
+}
+
+/* DRIVER COPILOT */
+
+function renderDriver(){
+ return pageHead("Driver Copilot",
+ "Interactive highway safety monitoring. Use the simulator while stationary.")+
+ `<div class="app-grid">
+ <div class="stack">
+ <div class="card">
+ <div class="row between">
+  <span class="badge green"><i class="dot"></i> Simulator active</span>
+  <span class="badge">${state.vehicle==="2W"?"Two-wheeler":state.vehicle==="4W"?"Four-wheeler":"Pedestrian"}</span>
+ </div>
+
+ <div class="gauge">
+  <svg viewBox="0 0 280 205">
+   <path d="M30 175A116 116 0 1 1 250 175"
+    class="gauge-track" pathLength="100"/>
+   <path d="M30 175A116 116 0 1 1 250 175"
+    id="gaugePath" class="gauge-fill" pathLength="100"
+    stroke-dasharray="100" stroke-dashoffset="50"/>
+   <text x="17" y="202" fill="#526174" font-size="13">0</text>
+   <text x="238" y="202" fill="#526174" font-size="13">160</text>
+  </svg>
+  <div class="gauge-value">
+   <strong id="speedValue">${state.speed}</strong>
+   <span>km/h</span>
+  </div>
+ </div>
+
+ <div class="row between">
+  <span id="drivingBadge" class="badge green">Safe driving</span>
+  <small id="limitDisplay">Limit: 80 km/h</small>
+ </div>
+
+ <div class="control">
+  <label for="speedRange">Adjust simulated speed</label>
+  <input type="range" id="speedRange" min="0" max="160"
+   value="${state.speed}" oninput="changeSpeed(this.value)">
+  <div class="row between"><small>0 km/h</small><small>160 km/h</small></div>
+ </div>
+
+ <button class="btn full" id="journeyButton" onclick="toggleJourney()">
+ ${driving?"Pause Journey":"Start Journey"}
+ </button>
+
+ <div id="driverAlert"></div>
+
+ <div class="row between">
+  <label class="switch-label">
+   <input type="checkbox" ${state.voice?"checked":""}
+   onchange="state.voice=this.checked;save();if(!this.checked && window.speechSynthesis)speechSynthesis.cancel()">
+   Voice alerts
+  </label>
+  <button class="text-link" onclick="speak('MargPulse safety monitoring is active.','en-IN',true)">
+  Test voice</button>
+ </div>
+ </div>
+
+ <div class="card">
+ <h3>Emergency controls</h3>
+ <p style="font-size:14px">Set demonstration crash telemetry.</p>
+
+ <div class="form-grid">
+ <div>
+ <label for="vehicleType">Vehicle</label>
+ <select id="vehicleType" onchange="state.vehicle=this.value;save()">
+ <option value="2W" ${state.vehicle==="2W"?"selected":""}>Two-wheeler</option>
+ <option value="4W" ${state.vehicle==="4W"?"selected":""}>Four-wheeler</option>
+ <option value="PED" ${state.vehicle==="PED"?"selected":""}>Pedestrian</option>
+ </select>
+ </div>
+ <div>
+ <label for="impact">Impact (G)</label>
+ <input id="impact" type="number" min="0" max="30" step=".1"
+ value="${state.impact}" onchange="state.impact=Math.min(30,Math.max(0,Number(this.value)||0));this.value=state.impact;save()">
+ </div>
+ </div>
+
+ <div class="control">
+ <label class="switch-label">
+ <input type="checkbox" ${state.rollover?"checked":""}
+ onchange="state.rollover=this.checked;save()"> Rollover detected
+ </label>
+ </div>
+
+ ${networkSelect()}
+
+ <button class="btn danger full" style="min-height:60px"
+ onclick="triggerCrash()">Simulate Crash / SOS</button>
+ </div>
+ </div>
+
+ <div class="stack">
+ <div class="card">
+ <div class="row between">
+  <h3 style="margin:0">Highway navigation</h3>
+  <span class="badge">NH-48 demo</span>
+ </div>
+
+ <div class="map" id="driverMap" style="margin-top:18px"></div>
+
+ <div id="journeyInfo"></div>
+
+ <button class="btn secondary full" style="margin-top:18px"
+ onclick="reportMiss()">Report Near Miss</button>
+
+ <button class="btn navy full" style="margin-top:10px"
+ onclick="go('vision')">Open Night Vision →</button>
+ </div>
+
+ <div class="card">
+ <h3>Device location</h3>
+ <p style="font-size:14px">Optionally inspect your browser's location.
+ Real coordinates are not added to demonstration incidents or stored.</p>
+ <div id="gpsStatus">${realGPS?gpsHTML():"Location permission not requested."}</div>
+ <button class="btn secondary full" style="margin-top:15px"
+ onclick="getGPS()">Use My GPS</button>
+ </div>
+
+ <div class="card">
+ <h3>Configured blackspots</h3>
+ ${blackspots.map(b=>info(b.name,b.limit+" km/h")).join("")}
+ <small>Illustrative locations and speed limits.</small>
+ </div>
+ </div>
+ </div>`;
+}
+
+function networkSelect(){
+ return `<div class="control">
+ <label for="networkMode">Demonstration connectivity</label>
+ <select id="networkMode" onchange="setNetwork(this.value)">
+ <option value="online" ${state.network==="online"?"selected":""}>Online</option>
+ <option value="sms" ${state.network==="sms"?"selected":""}>No data · SMS available</option>
+ <option value="none" ${state.network==="none"?"selected":""}>No cellular network</option>
+ </select></div>`;
+}
+
+function changeSpeed(value){
+ state.speed=Number(value);
+ updateDriver();
+ save();
+}
+
+function toggleJourney(){
+ driving=!driving;
+ if(driving){
+  lastWarning="";
+  speak("Journey simulation started.");
+ }
+ save();
+ updateDriver();
+}
+
+function updateDriver(){
+ if(!$("speedValue"))return;
+
+ const next=blackspots.find(b=>b.at+150>=state.position);
+ const distance=next?Math.round(next.at-state.position):null;
+ const approaching=next&&distance<=500&&distance>=-150;
+ const limit=approaching?next.limit:80;
+ const over=state.speed>limit;
+
+ $("speedValue").textContent=state.speed;
+ $("gaugePath").style.strokeDashoffset=100-state.speed/160*100;
+ $("gaugePath").style.stroke=over?"#bf1d2d":"#800020";
+
+ $("drivingBadge").className="badge "+(over?"red":"green");
+ $("drivingBadge").textContent=over?"Reduce speed":"Within demo limit";
+ $("limitDisplay").textContent="Limit: "+limit+" km/h";
+ $("journeyButton").textContent=driving?"Pause Journey":"Start Journey";
+
+ if(approaching){
+  $("driverAlert").innerHTML=`<div class="alert ${over?"critical":"success"}">
+  <strong>${next.name} ${distance>0?"ahead":"zone"}</strong>
+  ${distance>0?distance+" m remaining":"Inside marked zone"} ·
+  Demo limit ${limit} km/h.<br>
+  ${over?"Please reduce speed.":"Speed within demonstration limit."}
+  </div>`;
+
+  const key=next.name+"-"+over;
+  if(driving&&lastWarning!==key){
+   lastWarning=key;
+   speak(over?"Accident prone zone ahead. Please reduce your speed to "+limit+
+    " kilometres per hour.":"Speed is within the demonstration limit.");
+  }
+ }else{
+  $("driverAlert").innerHTML=`<div class="alert ${over?"critical":"success"}">
+  <strong>${over?"Overspeed warning":"Monitoring active"}</strong>
+  ${over?"Please reduce speed.":"No immediate blackspot warning."}
+  </div>`;
+  if(driving&&over&&lastWarning!=="over"){
+   lastWarning="over";
+   speak("You are exceeding the demonstration speed limit.");
+  }
+  if(!over)lastWarning="";
+ }
+
+ $("driverMap").innerHTML=drawMap(state.position/10000);
+ $("journeyInfo").innerHTML=
+  info("Route position",(state.position/1000).toFixed(2)+" km")+
+  info("Upcoming hazard",next?next.name:"End of route")+
+  info("Distance",next?Math.max(0,distance)+" m":"—")+
+  info("Near-miss reports",state.misses.length);
+}
+
+setInterval(()=>{
+ if(!driving||crashActive)return;
+ state.position+=state.speed/3.6;
+ if(state.position>=10000){
+  driving=false;
+  state.position=0;
+  notify("Journey completed. Start again to repeat.");
+ }
+ if(currentPage==="driver")updateDriver();
+},1000);
+
+function gpsHTML(){
+ return `<div class="alert success">
+ <strong>Device GPS received</strong>
+ Latitude: ${realGPS.latitude.toFixed(5)}<br>
+ Longitude: ${realGPS.longitude.toFixed(5)}<br>
+ Accuracy: ±${Math.round(realGPS.accuracy)} m<br>
+ Speed: ${realGPS.speed===null?"Unavailable":(realGPS.speed*3.6).toFixed(1)+" km/h"}
+ </div>`;
+}
+
+function getGPS(){
+ if(!navigator.geolocation){
+  notify("Geolocation is unavailable.");
+  return;
+ }
+ $("gpsStatus").textContent="Requesting permission…";
+ navigator.geolocation.getCurrentPosition(p=>{
+  realGPS=p.coords;
+  if($("gpsStatus"))$("gpsStatus").innerHTML=gpsHTML();
+ },()=>{
+  if($("gpsStatus"))$("gpsStatus").textContent=
+   "Unable to access GPS. Check permission and HTTPS.";
+ },{enableHighAccuracy:true,timeout:10000});
+}
+
+function reportMiss(){
+ state.misses.unshift({
+  time:new Date().toISOString(),
+  speed:state.speed,
+  position:Math.round(state.position),
+  hazard:"Road hazard"
+ });
+ log("Near miss recorded at "+Math.round(state.position)+" m.");
+ notify("Near miss recorded. Analytics updated.");
+ updateDriver();
+}
+
+/* NIGHT VISION */
+
+function renderVision(){
+ return pageHead("Night Vision & Collision Risk",
+ "Interactive vulnerable-road-user detection simulation.")+
+ `<div class="app-grid">
+ <div class="stack">
+ <div class="card">
+ <div class="row between">
+ <h3 style="margin:0">Night highway</h3>
+ <span class="badge amber">Simulation</span>
+ </div>
+
+ <div class="vision">
+ <svg viewBox="0 0 500 335" role="img" aria-label="Night road hazard simulation">
+ <rect width="500" height="335" fill="#101a2b"/>
+ <circle cx="398" cy="48" r="19" fill="#e9e8cf"/>
+ <path d="M0 140L100 95L165 125L210 95L300 132L375 86L500 136V180H0Z"
+ fill="#1d3040"/>
+ <path d="M205 136H295L495 335H5Z" fill="#354151"/>
+ <path d="M205 136L5 335M295 136L495 335"
+ stroke="#d9dbdd" stroke-width="3"/>
+ <path d="M250 141V158M250 177V205M250 230V274M250 305V335"
+ stroke="#e9e2c0" stroke-width="5"/>
+ <path d="M36 335L180 172L320 172L464 335Z" fill="#d4cf9b" opacity=".11"/>
+
+ <g id="detectedObject" transform="translate(315 192)">
+ <rect x="-29" y="-65" width="58" height="110"
+ fill="none" stroke="#ffb657" stroke-width="2"/>
+ <g id="objectShape">
+ <circle cx="0" cy="-39" r="9" fill="#e0e5eb"/>
+ <path d="M0-27V5M-18-8L0-20L18-8M0 5L-14 32M0 5L14 32"
+ stroke="#e0e5eb" stroke-width="6" fill="none" stroke-linecap="round"/>
+ </g>
+ </g>
+ </svg>
+ <span class="vision-tag">SIMULATED DETECTION</span>
+ </div>
+
+ <div id="visionAlert"></div>
+ <div id="visionMetrics"></div>
+ </div>
+
+ <div class="card">
+ <h3>Optional camera preview</h3>
+ <p style="font-size:14px">
+ Browser camera preview only. No AI model or real-object detection
+ is running. Video is not uploaded or stored.
+ </p>
+ <video id="cameraVideo" autoplay muted playsinline hidden></video>
+ <div class="row">
+ <button class="btn" onclick="startCamera()">Start Camera</button>
+ <button class="btn secondary" onclick="stopCamera()">Stop</button>
+ </div>
+ </div>
+ </div>
+
+ <div class="card">
+ <h3>Simulation controls</h3>
+ <div class="control">
+ <label for="objectSelect">Road user</label>
+ <select id="objectSelect" onchange="visionObject=this.value;updateVision()">
+ <option ${visionObject==="Pedestrian"?"selected":""}>Pedestrian</option>
+ <option ${visionObject==="Two-wheeler"?"selected":""}>Two-wheeler</option>
+ </select>
+ </div>
+
+ <div class="control">
+ <label for="distanceRange">Distance: <span id="distanceLabel"></span> m</label>
+ <input type="range" id="distanceRange" min="5" max="100"
+ value="${visionDistance}" oninput="visionDistance=Number(this.value);updateVision()">
+ </div>
+
+ <div class="control">
+ <label for="closingRange">Closing speed: <span id="closingLabel"></span> km/h</label>
+ <input type="range" id="closingRange" min="0" max="140"
+ value="${visionSpeed}" oninput="visionSpeed=Number(this.value);updateVision()">
+ </div>
+
+ <div class="code">TTC = Distance ÷ Closing speed (m/s)</div>
+
+ <button class="btn danger full" onclick="visionDistance=15;visionSpeed=72;render();speak('Warning. Simulated pedestrian ahead.')">
+ Introduce High-Risk Hazard
+ </button>
+
+ <button class="btn safe full" style="margin-top:12px"
+ onclick="visionSpeed=0;render();speak('Simulated vehicle stopped.')">
+ Simulate Braking
+ </button>
+
+ <div class="alert">
+ Demonstration thresholds only. This is not a validated collision warning system.
+ </div>
+ </div>
+ </div>`;
+}
+
+function updateVision(){
+ if(!$("visionAlert"))return;
+ const ttc=visionSpeed>0?visionDistance/(visionSpeed/3.6):Infinity;
+ const risk=ttc<2?"High":ttc<4?"Elevated":"Lower";
+ $("distanceLabel").textContent=visionDistance;
+ $("closingLabel").textContent=visionSpeed;
+
+ $("visionAlert").innerHTML=`<div class="alert ${ttc<2?"critical":ttc>=4?"success":""}">
+ <strong>${visionObject} · ${risk} simulated risk</strong>
+ Time to collision: ${Number.isFinite(ttc)?ttc.toFixed(2)+" seconds":"Not closing"}
+ </div>`;
+
+ $("visionMetrics").innerHTML=
+  info("Object distance",visionDistance+" m")+
+  info("Relative speed",visionSpeed+" km/h")+
+  info("Detection source","Simulation");
+
+ const scale=1.4-visionDistance/110;
+
+ $("detectedObject").setAttribute("transform",
+  `translate(315 ${185+scale*20}) scale(${scale})`);
+
+ if(visionObject==="Two-wheeler"){
+  $("objectShape").innerHTML=`
+  <circle cx="-14" cy="21" r="13" stroke="white" fill="none" stroke-width="3"/>
+  <circle cx="14" cy="21" r="13" stroke="white" fill="none" stroke-width="3"/>
+  <path d="M-14 21L0 1L14 21H-14M0 1V-20L13-7"
+   stroke="white" fill="none" stroke-width="4"/>
+  <circle cy="-32" r="8" fill="white"/>`;
+ }else{
+  $("objectShape").innerHTML=`
+  <circle cy="-39" r="9" fill="#e0e5eb"/>
+  <path d="M0-27V5M-18-8L0-20L18-8M0 5L-14 32M0 5L14 32"
+  stroke="#e0e5eb" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+ }
+}
+
+async function startCamera(){
+ try{
+  stopCamera();
+  const stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"}},audio:false
+  });
+  if(currentPage!=="vision"||$("application").hidden){
+   stream.getTracks().forEach(t=>t.stop());
+   return;
+  }
+  cameraStream=stream;
+  $("cameraVideo").hidden=false;
+  $("cameraVideo").srcObject=stream;
+ }catch(e){
+  notify("Camera unavailable. Check permission and HTTPS.");
+ }
+}
+
+function stopCamera(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream=null;
+ }
+ if($("cameraVideo")){
+  $("cameraVideo").srcObject=null;
+  $("cameraVideo").hidden=true;
+ }
+}
+
+/* OFFLINE SMS PROTOCOL */
+
+function telemetry(){
+ return {
+  latitude:12.9362,
+  longitude:79.8615,
+  speed:state.speed,
+  impact:state.impact,
+  vehicle:state.vehicle,
+  rollover:state.rollover,
+  position:state.position,
+  created:new Date().toISOString()
+ };
+}
+
+function encodeSMS(t){
+ return `MP-SOS|${t.latitude.toFixed(4)},${t.longitude.toFixed(4)}|${Math.round(t.speed)}|${Number(t.impact.toFixed(1))}|${t.vehicle}|${t.rollover?1:0}`;
+}
+
+function decodeSMS(text){
+ const raw=text.trim();
+ if(new TextEncoder().encode(raw).length>=60)throw Error("Payload must be under 60 bytes.");
+
+ const m=raw.match(/^MP-SOS\|(-?\d{1,2}(?:\.\d{1,6})?),(-?\d{1,3}(?:\.\d{1,6})?)\|(\d{1,3})\|(\d{1,2}(?:\.\d+)?)\|(2W|4W|PED)\|([01])$/);
+
+ if(!m)throw Error("Invalid MP-SOS format.");
+
+ const t={
+  latitude:Number(m[1]),
+  longitude:Number(m[2]),
+  speed:Number(m[3]),
+  impact:Number(m[4]),
+  vehicle:m[5],
+  rollover:m[6]==="1"
+ };
+
+ if(Math.abs(t.latitude)>90||Math.abs(t.longitude)>180||
+  t.speed>300||t.impact>50){
+  throw Error("Telemetry value outside the demonstration range.");
+ }
+ return t;
+}
+
+function renderSMS(){
+ const payload=encodeSMS(telemetry());
+ return pageHead("Offline SOS Protocol",
+ "Encode emergency telemetry and test a simulated SMS gateway.")+
+ `<div class="grid2">
+ <div class="card">
+ <h3>Emergency encoder</h3>
+ ${info("Latitude","12.9362")}
+ ${info("Longitude","79.8615")}
+ ${info("Speed",state.speed+" km/h")}
+ ${info("Impact",state.impact+" G")}
+ ${info("Vehicle",state.vehicle)}
+ ${info("Rollover",state.rollover?"Yes":"No")}
+
+ <div class="code" id="smsPayload">${payload}</div>
+ <span class="badge green">${new TextEncoder().encode(payload).length} ASCII bytes</span>
+
+ <div class="row" style="margin-top:18px">
+ <button class="btn" onclick="copySMS()">Copy Payload</button>
+ <button class="btn secondary" onclick="go('driver')">Edit Telemetry</button>
+ </div></div>
+
+ <div class="card">
+ <h3>SMS decoder</h3>
+ <label for="smsInput">Paste or edit a message</label>
+ <textarea rows="4" id="smsInput">${payload}</textarea>
+ <button class="btn full" style="margin-top:12px" onclick="testDecode()">
+ Decode Message
+ </button>
+ <div id="decodeResult"></div>
+ </div>
+ </div>
+
+ <div class="card" style="margin-top:22px">
+ <h3>Connectivity simulator</h3>
+ ${networkSelect()}
+
+ ${info("Pending SOS messages",state.queue.length)}
+
+ <div class="row" style="margin-top:18px">
+ <button class="btn danger" onclick="triggerCrash()">Trigger Demo SOS</button>
+ <button class="btn secondary" onclick="restoreNetwork()">Restore Connection</button>
+ </div>
+
+ <div class="alert">
+ No real SMS is sent. The local gateway simulator demonstrates
+ encoding, decoding, queuing and incident creation.
+ </div>
+ </div>`;
+}
+
+async function copySMS(){
+ try{
+  await navigator.clipboard.writeText($("smsPayload").textContent);
+  notify("Payload copied.");
+ }catch(e){
+  $("smsInput").focus();
+  $("smsInput").select();
+  notify("Message selected. Use your device's Copy command.");
+ }
+}
+
+function testDecode(){
+ try{
+  const t=decodeSMS($("smsInput").value);
+  $("decodeResult").innerHTML=`
+  <div class="alert success"><strong>Valid MP-SOS payload</strong>
+  ${info("Latitude",t.latitude)}
+  ${info("Longitude",t.longitude)}
+  ${info("Speed",t.speed+" km/h")}
+  ${info("Impact",t.impact+" G")}
+  ${info("Vehicle",t.vehicle)}
+  ${info("Rollover",t.rollover?"Yes":"No")}
+  </div>`;
+ }catch(e){
+  $("decodeResult").innerHTML=`<div class="alert critical">${escapeHTML(e.message)}</div>`;
+ }
+}
+
+function setNetwork(value){
+ state.network=value;
+ save();
+ if(value!=="none"&&state.queue.length){
+  processQueue();
+ }
+}
+
+function restoreNetwork(){
+ state.network="online";
+ processQueue();
+ if(currentPage==="sms")render();
+ notify("Demo connectivity restored.");
+}
+
+function processQueue(){
+ if(state.network==="none")return;
+ const queue=state.queue.splice(0);
+ queue.forEach(t=>createIncident(t,state.network));
+ save();
+ if(queue.length){
+  notify(queue.length+" queued SOS processed.");
+  go("control");
+ }
+}
+
+/* CRASH COUNTDOWN */
+
+function triggerCrash(){
+ if(crashActive)return;
+ driving=false;
+ pendingCrash=telemetry();
+ crashActive=true;
+ const deadline=Date.now()+10000;
+
+ $("crashModal").hidden=false;
+ $("countdown").textContent=10;
+ $("crashDetails").innerHTML=
+  info("Vehicle",pendingCrash.vehicle)+
+  info("Pre-crash speed",pendingCrash.speed+" km/h")+
+  info("Peak impact",pendingCrash.impact+" G")+
+  info("Connection",state.network==="online"?"Online":
+  state.network==="sms"?"SMS demonstration":"No network");
+
+ $("cancelCrashButton").focus();
+ log("Potential demonstration crash detected. Countdown started.");
+ speak("Potential crash detected. Cancel within ten seconds if you are safe.");
+
+ crashTimer=setInterval(()=>{
+  const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+  $("countdown").textContent=remaining;
+  if(remaining===0)sendSOS();
+ },200);
+}
+
+function cancelCrash(){
+ if(!crashActive)return;
+ clearInterval(crashTimer);
+ crashActive=false;
+ pendingCrash=null;
+ $("crashModal").hidden=true;
+ state.cancelled++;
+ log("False alarm cancelled. No SOS created.");
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ notify("Alert cancelled. No incident dispatched.");
+ render();
+}
+
+function sendSOS(){
+ if(!crashActive)return;
+ clearInterval(crashTimer);
+ crashActive=false;
+ $("crashModal").hidden=true;
+ const t=pendingCrash;
+ pendingCrash=null;
+ if(window.speechSynthesis)speechSynthesis.cancel();
+
+ if(state.network==="none"){
+  state.queue.push(t);
+  log("SOS queued locally: no simulated cellular network.");
+  go("sms");
+  notify("No network. SOS saved to the local queue.");
+  return;
+ }
+
+ createIncident(t,state.network);
+ go("control");
+ notify("Demonstration SOS received by the control room.");
+}
+
+function createIncident(t,network){
+ if(network==="sms"){
+  const decoded=decodeSMS(encodeSMS(t));
+  t={...t,...decoded};
+  log("Simulated SMS gateway decoded the payload.");
+ }
+ const score=severity(t);
+ const id="MP-2027-"+String(state.nextId++).padStart(4,"0");
+
+ const incident={
+  id,
+  ...t,
+  score,
+  network,
+  stage:0,
+  ambulance:null,
+  hospital:null,
+  received:Date.now(),
+  assignedAt:null,
+  closedAt:null
+ };
+
+ state.incidents.unshift(incident);
+ activeId=id;
+ log(id+" — SOS received via "+(network==="sms"?"simulated SMS":"local online simulator")+".");
+ log(id+" — Demonstration severity: "+score+"/100.");
+ const a=recommendAmbulance(score);
+ const h=recommendHospital(score);
+ log(id+" — Ambulance recommendation: "+(a?a.id:"None available")+".");
+ log(id+" — Hospital recommendation: "+(h?h.name:"None available")+".");
+ save();
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&crashActive)cancelCrash();
+});
+
+/* CONTROL ROOM */
+
+function renderControl(){
+ const i=getIncident();
+ const available=state.ambulances.filter(a=>a.status==="Available").length;
+ const active=state.incidents.filter(i=>i.stage<9);
+
+ return pageHead("Emergency Control Room",
+ "Monitor demonstration incidents and coordinate emergency resources.")+
+ `<div class="grid4" style="margin-bottom:22px">
+ ${metric("Active incidents",active.length)}
+ ${metric("Critical incidents",active.filter(i=>i.score>=75).length)}
+ ${metric("Available ambulances",available+"/4")}
+ ${metric("Near misses",state.misses.length)}
+ </div>
+
+ <div class="app-grid">
+ <div class="stack">
+ <div class="card">
+ <div class="row between">
+ <h3 style="margin:0">Incident monitor</h3>
+ <span class="badge green">Local state</span>
+ </div>
+
+ <div class="map" style="margin:18px 0">
+ ${drawMap(i?i.position/10000:.45,!!i&&i.stage<9,i?i.stage:0)}
+ </div>
+ <small>Illustrative route and movement. Not GPS navigation.</small>
+
+ <button class="btn danger full" style="margin-top:18px"
+ onclick="triggerCrash()">Simulate New Incident</button>
+ </div>
+
+ <div class="card">
+ <h3>Incident history</h3>
+ ${state.incidents.length?state.incidents.map(item=>`
+ <button class="side-btn ${i&&i.id===item.id?"active":""}"
+ onclick="activeId='${item.id}';render()">
+ <span>${item.id}<br><small>${stages[item.stage]}</small></span>
+ </button>`).join(""):`<div class="empty">No incidents yet.</div>`}
+ </div>
+ </div>
+
+ <div class="stack">
+ ${i?incidentPanel(i):`
+ <div class="card">
+ <h3>Ready for a demonstration</h3>
+ <p>Trigger a crash to populate the control room, calculate severity,
+ and evaluate available ambulances and hospitals.</p>
+ <button class="btn" onclick="fullDemo()">Run Complete Demo →</button>
+ </div>`}
+
+ <div class="card">
+ <h3>Dispatch audit log</h3>
+ <div class="timeline">
+ ${state.logs.length?state.logs.slice(0,15).map(l=>`
+ <div class="log"><time>${escapeHTML(l.time)}</time>
+ <span>${escapeHTML(l.message)}</span></div>`).join(""):
+ `<div class="empty">No events recorded.</div>`}
+ </div>
+ </div>
+ </div>
+ </div>`;
+}
+
+function incidentPanel(i){
+ const a=recommendAmbulance(i.score);
+ const h=recommendHospital(i.score);
+ const assignedHospital=state.hospitals.find(x=>x.id===i.hospital);
+ const assignedAmbulance=state.ambulances.find(x=>x.id===i.ambulance);
+ const displayHospital=assignedHospital||h;
+
+ return `<div class="card">
+ <div class="row between">
+ <h3 style="margin:0">${i.id}</h3>
+ ${severityBadge(i.score)}
+ </div>
+
+ <div class="alert ${i.stage===9?"success":""}">
+ <strong>${stages[i.stage]}</strong>
+ Step ${i.stage+1} of ${stages.length}
+ </div>
+
+ <div class="bar"><div class="bar-fill" style="width:${(i.stage+1)*10}%"></div></div>
+
+ ${info("Vehicle",i.vehicle)}
+ ${info("Speed",i.speed+" km/h")}
+ ${info("Impact",i.impact+" G")}
+ ${info("Rollover",i.rollover?"Yes":"No")}
+ ${info("Coordinates",i.latitude+", "+i.longitude)}
+ ${info("Transport",i.network==="sms"?"Simulated SMS":"Local online demo")}
+
+ <div class="separator"></div>
+
+ <h4>Ambulance</h4>
+ ${info(assignedAmbulance?"Assigned":"Recommended",
+ assignedAmbulance?assignedAmbulance.id:a?a.id:"Unavailable")}
+
+ ${!assignedAmbulance&&a?
+ info("Sample distance",a.distance+" km"):""}
+
+ <h4 style="margin-top:20px">Hospital</h4>
+ ${info(assignedHospital?"Selected":"Recommended",
+ displayHospital?displayHospital.name:"No suitable facility")}
+
+ ${displayHospital?info("Sample distance",displayHospital.distance+" km"):""}
+
+ <details>
+ <summary>Why this recommendation?</summary>
+ <p style="font-size:14px">
+ ${i.score>=50?
+ "The illustrative policy prioritizes an available ALS ambulance and requires CT, ICU and blood-bank capabilities at a ready hospital with beds.":
+ "The illustrative policy selects nearby available resources and a ready hospital with beds."}
+ Distances and capabilities are fictional.
+ </p>
+ </details>
+
+ <div class="alert">This score and resource selection are not clinically
+ validated triage or treatment instructions.</div>
+
+ ${i.stage===0?`
+ <button class="btn full" onclick="dispatchIncident()"
+ ${!a||!h?"disabled":""}>Confirm Simulated Dispatch →</button>`:
+ i.stage<9?`<button class="btn full" onclick="advanceIncident()">
+ ${stages[i.stage+1]} →</button>`:
+ `<div class="alert success">Demonstration mission completed.</div>`}
+
+ <div class="row" style="margin-top:16px">
+ <button class="btn secondary small" onclick="go('ambulance')">Ambulances</button>
+ <button class="btn secondary small" onclick="go('hospital')">Hospitals</button>
+ <button class="btn secondary small" onclick="go('bystander')">Bystander</button>
+ </div>
+ </div>`;
+}
+
+function dispatchIncident(){
+ const i=getIncident();
+ if(!i||i.stage!==0)return;
+
+ const a=recommendAmbulance(i.score);
+ const h=recommendHospital(i.score);
+
+ if(!a||!h){
+  notify("No suitable demonstration resources available.");
+  return;
+ }
+
+ i.ambulance=a.id;
+ i.hospital=h.id;
+ i.stage=1;
+ i.assignedAt=Date.now();
+ a.status="Assigned";
+ log(i.id+" — "+a.id+" assigned. Destination: "+h.name+".");
+ render();
+ notify("Simulated dispatch confirmed.");
+}
+
+function advanceIncident(){
+ const i=getIncident();
+ if(!i||i.stage<1||i.stage>=9)return;
+
+ const a=state.ambulances.find(a=>a.id===i.ambulance);
+ let h=state.hospitals.find(h=>h.id===i.hospital);
+
+ if(i.stage===5||i.stage===7){
+  if(!h||!h.ready||h.beds<=0){
+   h=recommendHospital(i.score);
+   if(!h){
+    notify("No suitable destination currently available.");
+    return;
+   }
+   i.hospital=h.id;
+   log(i.id+" — Alternative hospital selected: "+h.name+".");
+  }
+ }
+
+ i.stage++;
+
+ if(a)a.status=i.stage===9?"Available":stages[i.stage];
+
+ if(i.stage===8&&h){
+  h.beds=Math.max(0,h.beds-1);
+ }
+
+ if(i.stage===9)i.closedAt=Date.now();
+
+ log(i.id+" — "+stages[i.stage]+".");
+ render();
+ notify(stages[i.stage]);
+}
+
+/* AMBULANCE MANAGEMENT */
+
+function renderAmbulance(){
+ const i=getIncident();
+ const rec=recommendAmbulance(i?i.score:85);
+
+ return pageHead("Ambulance Management",
+ "Manage four fictional emergency vehicles and their demonstration availability.")+
+ `<div class="grid2">
+ ${state.ambulances.map(a=>{
+ const assigned=state.incidents.find(i=>i.ambulance===a.id&&i.stage<9);
+ return `<div class="card">
+ <div class="row between">
+ <h3 style="margin:0">${a.id}</h3>
+ <span class="badge ${a.status==="Available"?"green":"amber"}">${a.status}</span>
+ </div>
+ <p style="margin-top:12px">${a.type==="ALS"?"Advanced Life Support":"Basic Life Support"}</p>
+ ${info("Sample distance",a.distance+" km")}
+ ${info("Illustrative ETA",Math.ceil(a.distance/45*60)+" min")}
+ ${info("Active assignment",assigned?assigned.id:"None")}
+
+ ${rec&&rec.id===a.id?`<div class="alert success">
+ Preferred available resource under the current demo policy.</div>`:""}
+
+ <div class="row" style="margin-top:18px">
+ ${assigned?`<button class="btn" onclick="activeId='${assigned.id}';advanceIncident()">
+ ${stages[assigned.stage+1]} →</button>`:
+ `<button class="btn secondary" onclick="toggleAvailability('${a.id}')">
+ ${a.status==="Available"?"Mark Unavailable":"Mark Available"}
+ </button>`}
+ </div></div>`;
+ }).join("")}
+ </div>
+
+ <div class="card" style="margin-top:22px">
+ <h3>Dispatch coordination</h3>
+ <p>Assignments and status changes update the shared control-room state.</p>
+ <button class="btn" onclick="go('control')">Open Control Room →</button>
+ </div>`;
+}
+
+function toggleAvailability(id){
+ const a=state.ambulances.find(a=>a.id===id);
+ if(!a)return;
+ if(state.incidents.some(i=>i.ambulance===id&&i.stage<9))return;
+ a.status=a.status==="Available"?"Maintenance":"Available";
+ log(id+" status changed to "+a.status+".");
+ render();
+}
+
+/* HOSPITAL MANAGEMENT */
+
+function renderHospital(){
+ const i=getIncident();
+ const score=i&&i.stage<9?i.score:85;
+ const rec=recommendHospital(score);
+
+ return pageHead("Hospital & Trauma Network",
+ "Modify fictional facility capacity and inspect capability-aware recommendations.")+
+ `<div class="card" style="margin-bottom:22px">
+ <h3>Current recommendation</h3>
+ <div class="alert ${rec?"success":"critical"}">
+ <strong>${rec?rec.name:"No suitable facility available"}</strong>
+ ${rec?rec.distance+" km · "+rec.beds+" beds available":"Update demonstration capacity to continue."}
+ </div>
+ <p style="font-size:14px">
+ Evaluating a demonstration score of ${score}/100.
+ ${score>=50?"This scenario requires CT, ICU and blood-bank capabilities.":"This scenario checks readiness and capacity."}
+ </p>
+ <button class="btn secondary" onclick="go('control')">Return to Control Room</button>
+ </div>
+
+ <div class="grid2">
+ ${state.hospitals.map(h=>`
+ <div class="card hospital-card ${rec&&rec.id===h.id?"recommended":""}">
+ <div class="row between">
+ <h3 style="margin:0">${h.name}</h3>
+ ${rec&&rec.id===h.id?`<span class="badge green">Recommended</span>`:""}
+ </div>
+ <p style="margin-top:10px">${h.type}</p>
+
+ ${info("Sample distance",h.distance+" km")}
+ ${info("Readiness",h.ready?"Ready":"Unavailable")}
+
+ <div class="capabilities">
+ <span class="badge ${h.ct?"green":"red"}">CT ${h.ct?"✓":"—"}</span>
+ <span class="badge ${h.icu?"green":"red"}">ICU ${h.icu?"✓":"—"}</span>
+ <span class="badge ${h.blood?"green":"red"}">Blood bank ${h.blood?"✓":"—"}</span>
+ </div>
+
+ <div class="row between">
+ <strong>Available beds</strong>
+ <div class="bed-controls">
+ <button class="btn secondary small" aria-label="Reduce beds"
+ onclick="changeBeds(${h.id},-1)">−</button>
+ <b>${h.beds}</b>
+ <button class="btn secondary small" aria-label="Increase beds"
+ onclick="changeBeds(${h.id},1)">+</button>
+ </div>
+ </div>
+
+ <div class="row" style="margin-top:20px">
+ <button class="btn secondary small" onclick="toggleHospital(${h.id})">
+ ${h.ready?"Mark Unavailable":"Mark Ready"}</button>
+ <button class="btn secondary small" onclick="setFull(${h.id})">Set Full</button>
+ </div>
+
+ ${!h.ready||h.beds===0?`<div class="alert critical">
+ Excluded: unavailable or no beds.</div>`:
+ score>=50&&!(h.ct&&h.icu&&h.blood)?
+ `<div class="alert">Excluded by the selected demonstration capability policy.</div>`:""}
+
+ ${state.incidents.filter(i=>i.hospital===h.id&&i.stage>0&&i.stage<8).map(i=>
+ `<div class="alert success">Incoming demonstration: ${i.id}</div>`).join("")}
+ </div>`).join("")}
+ </div>`;
+}
+
+function changeBeds(id,amount){
+ const h=state.hospitals.find(h=>h.id===id);
+ h.beds=Math.min(100,Math.max(0,h.beds+amount));
+ log(h.name+" available beds: "+h.beds+".");
+ render();
+}
+
+function setFull(id){
+ const h=state.hospitals.find(h=>h.id===id);
+ h.beds=0;
+ log(h.name+" marked full.");
+ render();
+}
+
+function toggleHospital(id){
+ const h=state.hospitals.find(h=>h.id===id);
+ h.ready=!h.ready;
+ log(h.name+" readiness changed.");
+ render();
+}
+
+/* BYSTANDER ASSISTANCE */
+
+const guide={
+ en:{
+  title:"Bystander Assistance",
+  intro:"General emergency information. Follow the instructions of a qualified emergency dispatcher.",
+  voice:"en-IN",
+  steps:[
+   ["Check scene safety","Do not enter moving traffic or approach fire, leaking fuel or electrical hazards. Keep yourself safe."],
+   ["Contact emergency services","In India, call 112 for a real emergency. Clearly describe your location, nearby landmarks and the number of injured people."],
+   ["Check responsiveness and breathing","If it is safe to approach, check whether the person responds and is breathing normally. Follow the emergency dispatcher's instructions."],
+   ["Avoid unnecessary movement","Do not move an injured person unless there is immediate danger or emergency care requires it. Follow professional instructions."],
+   ["Stay and assist","Keep the person reassured, avoid giving food or drink, and continue monitoring while professional help is on the way."]
+  ]
+ },
+ ta:{
+  title:"அவசர உதவி வழிகாட்டி",
+  intro:"பொதுவான அவசர உதவித் தகவல். அவசர சேவை பணியாளரின் அறிவுறுத்தல்களைப் பின்பற்றவும்.",
+  voice:"ta-IN",
+  steps:[
+   ["பாதுகாப்பை உறுதி செய்யுங்கள்","போக்குவரத்து, தீ மற்றும் மின்சார ஆபத்துகளிலிருந்து விலகி இருங்கள்."],
+   ["அவசர சேவையை அழைக்கவும்","இந்தியாவில் அவசர உதவிக்கு 112 ஐ அழைக்கவும். இருப்பிடத்தையும் காயமடைந்தவர்களின் எண்ணிக்கையையும் தெரிவிக்கவும்."],
+   ["பதிலளிப்பு மற்றும் சுவாசம்","பாதுகாப்பாக இருந்தால் நபர் பதிலளிக்கிறாரா, இயல்பாக சுவாசிக்கிறாரா எனப் பாருங்கள். அவசர சேவை அறிவுறுத்தல்களைப் பின்பற்றுங்கள்."],
+   ["தேவையற்ற நகர்வைத் தவிர்க்கவும்","உடனடி ஆபத்து அல்லது அவசர சிகிச்சை தேவை இல்லையெனில் காயமடைந்தவரை நகர்த்த வேண்டாம்."],
+   ["உடன் இருங்கள்","உணவு அல்லது பானம் கொடுக்க வேண்டாம். உதவி வரும் வரை கவனித்துக் கொள்ளுங்கள்."]
+  ]
+ },
+ hi:{
+  title:"आपातकालीन सहायता",
+  intro:"सामान्य आपातकालीन जानकारी। आपातकालीन सेवा के निर्देशों का पालन करें।",
+  voice:"hi-IN",
+  steps:[
+   ["अपनी सुरक्षा जाँचें","चलते यातायात, आग, ईंधन रिसाव और बिजली के खतरे से दूर रहें।"],
+   ["आपातकालीन सेवा को बुलाएँ","भारत में वास्तविक आपात स्थिति में 112 पर कॉल करें। स्थान और घायलों की संख्या बताएँ।"],
+   ["प्रतिक्रिया और साँस जाँचें","यदि सुरक्षित हो तो देखें कि व्यक्ति प्रतिक्रिया दे रहा है और सामान्य रूप से साँस ले रहा है। आपात सेवा के निर्देशों का पालन करें।"],
+   ["अनावश्यक रूप से न हिलाएँ","तत्काल खतरा या आवश्यक आपात देखभाल न हो तो घायल व्यक्ति को न हिलाएँ।"],
+   ["सहायता आने तक साथ रहें","खाने या पीने के लिए कुछ न दें। सहायता आने तक व्यक्ति की स्थिति पर ध्यान रखें।"]
+  ]
+ }
+};
+
+function renderBystander(){
+ const g=guide[state.language]||guide.en;
+ const i=getIncident();
+ return pageHead(g.title,g.intro)+
+ `<div class="app-grid">
+ <div class="stack">
+ <div class="card">
+ <label for="guideLanguage">Language / மொழி / भाषा</label>
+ <select id="guideLanguage" onchange="changeLanguage(this.value)">
+ <option value="en" ${state.language==="en"?"selected":""}>English</option>
+ <option value="ta" ${state.language==="ta"?"selected":""}>தமிழ்</option>
+ <option value="hi" ${state.language==="hi"?"selected":""}>हिन्दी</option>
+ </select>
+
+ <div class="row" style="margin-top:18px">
+ <button class="btn" onclick="readGuide()">Read Aloud</button>
+ <button class="btn secondary" onclick="if(window.speechSynthesis)speechSynthesis.cancel()">Stop</button>
+ </div>
+ </div>
+
+ <div class="card">
+ <h3>Real emergency?</h3>
+ <p>In India, contact emergency services directly.</p>
+ <a class="btn danger full" href="tel:112"
+ onclick="return confirm('This opens your phone dialer for the real 112 emergency number. Continue only for a genuine emergency.')">
+ Open 112 Dialer
+ </a>
+ <small>Not part of the demonstration dispatch.</small>
+ </div>
+
+ <div class="card">
+ <h3>Demonstration response</h3>
+ ${i?
+ info("Incident",i.id)+
+ info("Status",stages[i.stage])+
+ info("Ambulance",i.ambulance||"Awaiting assignment"):
+ `<p>No active demonstration incident.</p>`}
+ </div>
+ </div>
+
+ <div class="card">
+ <h3>General guidance</h3>
+
+ ${g.steps.map((s,index)=>`
+ <div class="guide-step">
+ <div class="step-index">${index+1}</div>
+ <div>
+ <h4>${s[0]}</h4><p>${s[1]}</p>
+ <button class="text-link" onclick="readStep(${index})">Listen →</button>
+ </div>
+ </div>`).join("")}
+
+ <div class="alert">
+ General educational prototype, not a substitute for first-aid training,
+ medical advice or emergency dispatcher instructions. Translations and
+ content require professional review before deployment.
+ </div>
+ </div>
+ </div>`;
+}
+
+function changeLanguage(value){
+ state.language=value;
+ save();
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ render();
+}
+
+function readGuide(){
+ const g=guide[state.language];
+ speak(g.steps.map(s=>s.join(". ")).join(". "),g.voice,true);
+}
+
+function readStep(n){
+ const g=guide[state.language];
+ speak(g.steps[n].join(". "),g.voice,true);
+}
+
+/* ANALYTICS */
+
+function renderAnalytics(){
+ const total=state.incidents.length;
+ const completed=state.incidents.filter(i=>i.stage===9);
+ const assigned=state.incidents.filter(i=>i.assignedAt);
+ const average=assigned.length?
+  Math.round(assigned.reduce((s,i)=>s+(i.assignedAt-i.received),0)/assigned.length/1000):0;
+
+ const levels=["Low","Moderate","High","Critical"];
+ const counts=levels.map(l=>state.incidents.filter(i=>classification(i.score)===l).length);
+
+ return pageHead("Road Safety Analytics",
+ "Calculated from your local demonstration sessions only.")+
+ `<div class="grid4" style="margin-bottom:22px">
+ ${metric("Total incidents",total)}
+ ${metric("Near misses",state.misses.length)}
+ ${metric("Completed missions",completed.length)}
+ ${metric("Avg. assignment delay",assigned.length?average+" s":"—")}
+ </div>
+
+ <div class="grid2">
+ <div class="card">
+ <h3>Severity distribution</h3>
+ ${levels.map((l,n)=>`
+ <div class="chart-row">
+ <div class="row between"><span>${l}</span><strong>${counts[n]}</strong></div>
+ <div class="bar"><div class="bar-fill"
+ style="width:${total?counts[n]/total*100:0}%;
+ background:${["#087a55","#bd7800","#bc4a15","#bf1d2d"][n]}"></div></div>
+ </div>`).join("")}
+ </div>
+
+ <div class="card">
+ <h3>Vehicle distribution</h3>
+ ${["2W","4W","PED"].map((v,n)=>{
+ const count=state.incidents.filter(i=>i.vehicle===v).length;
+ return `<div class="chart-row">
+ <div class="row between"><span>${["Two-wheeler","Four-wheeler","Pedestrian"][n]}</span>
+ <strong>${count}</strong></div>
+ <div class="bar"><div class="bar-fill"
+ style="width:${total?count/total*100:0}%"></div></div></div>`;
+ }).join("")}
+ ${info("Cancelled alerts",state.cancelled)}
+ ${info("Pending SOS",state.queue.length)}
+ </div>
+ </div>
+
+ <div class="card" style="margin-top:22px">
+ <h3>Near-miss concentration</h3>
+ <p>Reports within 500 metres of configured demonstration blackspots.</p>
+
+ ${blackspots.map(b=>{
+ const count=state.misses.filter(m=>Math.abs(m.position-b.at)<=500).length;
+ return `<div class="chart-row">
+ <div class="row between"><span>${b.name}</span><b>${count}</b></div>
+ <div class="bar"><div class="bar-fill"
+ style="width:${state.misses.length?count/state.misses.length*100:0}%"></div></div>
+ </div>`;
+ }).join("")}
+ </div>
+
+ <div class="card" style="margin-top:22px">
+ <div class="row between">
+ <h3>Incident records</h3>
+ <button class="btn" onclick="exportCSV()">Download CSV ↓</button>
+ </div>
+
+ ${total?`<div class="table-wrap">
+ <table>
+ <thead><tr><th>Incident</th><th>Vehicle</th><th>Score</th>
+ <th>Connection</th><th>Status</th></tr></thead>
+ <tbody>
+ ${state.incidents.map(i=>`
+ <tr><td>${i.id}</td><td>${i.vehicle}</td>
+ <td>${i.score}</td><td>${i.network}</td>
+ <td>${stages[i.stage]}</td></tr>`).join("")}
+ </tbody></table></div>`:
+ `<div class="empty">Create a demonstration incident to populate reports.</div>`}
+ </div>`;
+}
+
+function exportCSV(){
+ const rows=[
+  ["Incident ID","Time","Vehicle","Speed","Impact G","Severity",
+   "Connection","Ambulance","Hospital ID","Status","Data Type"],
+  ...state.incidents.map(i=>[
+   i.id,i.created,i.vehicle,i.speed,i.impact,i.score,i.network,
+   i.ambulance||"",i.hospital||"",stages[i.stage],"SIMULATION"
+  ])
+ ];
+
+ const csv=rows.map(row=>row.map(x=>
+  '"'+String(x).replaceAll('"','""')+'"').join(",")).join("\r\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="MargPulse-Demo-Report.csv";
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* SYSTEM SETTINGS */
+
+function renderSettings(){
+ return pageHead("System Settings",
+ "Manage the standalone demonstration and inspect browser capabilities.")+
+ `<div class="grid2">
+ <div class="card">
+ <h3>Demonstration preferences</h3>
+ ${networkSelect()}
+
+ <label class="switch-label">
+ <input type="checkbox" ${state.voice?"checked":""}
+ onchange="state.voice=this.checked;save()"> Enable driver voice warnings
+ </label>
+
+ <div class="separator"></div>
+ <h4>Local demonstration data</h4>
+ ${info("Incidents",state.incidents.length)}
+ ${info("Audit records",state.logs.length)}
+ ${info("Pending SOS",state.queue.length)}
+
+ <button class="btn danger full" style="margin-top:18px"
+ onclick="resetDemo()">Reset All Demo Data</button>
+ </div>
+
+ <div class="card">
+ <h3>Device readiness</h3>
+ ${info("Browser network",navigator.onLine?"Online":"Offline")}
+ ${info("Speech API","speechSynthesis" in window?"Supported":"Unavailable")}
+ ${info("Geolocation","geolocation" in navigator?"Supported":"Unavailable")}
+ ${info("Camera API",navigator.mediaDevices?"Supported":"Unavailable")}
+ ${info("Secure context",window.isSecureContext?"Yes":"No")}
+ ${info("Local SMS encoder","Ready")}
+ ${info("Real dispatch integration","Not connected")}
+ ${info("Storage",storageAvailable()?"Browser local storage":"Session memory only")}
+
+ <div class="alert">
+ This standalone edition has no backend. Data is stored locally when
+ supported and is not synchronized between different devices.
+ </div>
+ </div>
+ </div>
+
+ <div class="card" style="margin-top:22px">
+ <h3>About this implementation</h3>
+ <p>MargPulse · Road Safety Hackathon 2027 prototype.</p>
+ <p>Built using HTML, CSS, JavaScript and browser APIs.
+ The highway visualization is an original schematic, not a verified
+ geographical map.</p>
+ <p>Use the application only as an educational demonstration.
+ No real hospital readiness, road hazard or emergency dispatch
+ information is provided.</p>
+ <button class="btn secondary" onclick="showHome()">Return to Homepage</button>
+ </div>`;
+}
+
+function storageAvailable(){
+ try{
+  localStorage.setItem("mp-test","1");
+  localStorage.removeItem("mp-test");
+  return true;
+ }catch(e){return false;}
+}
+
+function resetDemo(){
+ if(!confirm("Reset all demonstration incidents, resources and reports?"))return;
+
+ clearInterval(crashTimer);
+ crashActive=false;
+ pendingCrash=null;
+ driving=false;
+ activeId=null;
+ lastWarning="";
+ realGPS=null;
+ visionDistance=35;
+ visionSpeed=72;
+ visionObject="Pedestrian";
+
+ $("crashModal").hidden=true;
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ stopCamera();
+
+ state=initialState();
+ save();
+ go("demo");
+ notify("Demonstration reset successfully.");
+}
+
+/* SAME-ORIGIN TAB SYNCHRONIZATION */
+
+window.addEventListener("storage",event=>{
+ if(event.key!==KEY||!event.newValue||crashActive)return;
+ try{
+  const next=JSON.parse(event.newValue);
+  if(!Array.isArray(next.incidents))return;
+  state=next;
+  if(!$("application").hidden&&!driving)render();
+ }catch(e){}
+});
+
+window.addEventListener("pagehide",()=>{
+ stopCamera();
+});
+
+window.addEventListener("online",()=>{
+ notify("Browser connection restored. Demo connectivity is controlled separately.");
+});
+
+window.addEventListener("offline",()=>{
+ notify("Browser is offline. Local simulation remains available.");
+});
+
+</script>
+</body>
+</html>
