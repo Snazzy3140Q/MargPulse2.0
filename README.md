@@ -2,7 +2,7 @@
 
 **Every Second Matters. Every Life Matters.**
 
-MargPulse is an interactive highway safety copilot and golden-hour emergency response prototype built for the **Road Safety Hackathon 2027** (RBG Labs / IITM CoERS submission). It demonstrates collision prevention, night-time hazard detection, offline-first emergency telemetry, and coordinated ambulance/trauma-centre response in a self-contained single-page web application.
+MargPulse is an interactive Edge-AI highway safety copilot and Golden-Hour emergency response prototype. It demonstrates collision prevention, night-time hazard detection, offline-first emergency telemetry, and coordinated ambulance/trauma-centre response in a self-contained single-page web application.
 
 ## Live Site
 
@@ -39,4 +39,4 @@ No build step or backend is required.
 
 ## Disclaimer
 
-This is an independent hackathon demonstration prototype. All incidents, road blackspots, ambulances, and hospitals are fictional. It is **not** an authorized emergency dispatch service or a clinically validated medical device. In a real emergency in India, call **112**.
+This is an independent safety demonstration prototype. All incidents, road blackspots, ambulances, and hospitals are fictional. It is **not** an authorized emergency dispatch service or a clinically validated medical device. In a real emergency in India, call **112**.

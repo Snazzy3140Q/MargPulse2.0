@@ -612,6 +612,12 @@ tr:last-child td{border-bottom:0}
  .card{padding:16px}
  .eyebrow{letter-spacing:.6px}
 }
+.scenario-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.scenario-graphic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;background:var(--maroon-soft);color:var(--maroon);border:1px solid rgba(128,0,32,.12)}
+.scenario-graphic.amber{background:#fef5e6;color:#a65300;border-color:rgba(166,83,0,.15)}
+.scenario-graphic.navy{background:#edf2f8;color:var(--navy);border-color:rgba(16,35,63,.14)}
+.scenario-graphic.green{background:#eaf7f1;color:var(--green);border-color:rgba(8,122,85,.15)}
+.scenario-graphic svg{width:24px;height:24px}
 .hospital-group{margin:24px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .hospital-group h3{margin:0;font-size:18px}
 .hospital-card.unavailable{opacity:.78;border-style:dashed}
@@ -668,7 +674,7 @@ tr:last-child td{border-bottom:0}
 
 <section class="container hero" id="home">
  <div>
-  <div class="eyebrow">Road Safety Hackathon 2027</div>
+  <div class="eyebrow">Edge-AI Highway Safety Platform</div>
   <h1>Every Second<br>Matters.<br><span>Every Life Matters.</span></h1>
 
   <p>
@@ -751,7 +757,7 @@ tr:last-child td{border-bottom:0}
   <div class="section-title">
    <div class="eyebrow">One connected platform</div>
    <h2>Prevent. Detect. Respond.</h2>
-   <p>Three coordinated systems addressing all three hackathon themes.</p>
+   <p>Three coordinated systems covering prevention, detection, and Golden-Hour response.</p>
   </div>
 
   <div class="grid3">
@@ -924,10 +930,10 @@ tr:last-child td{border-bottom:0}
  <div class="container">
   <div class="row between">
    <div class="brand">Marg<b>Pulse</b></div>
-   <small>Road Safety Hackathon 2027 · RBG Labs / IITM CoERS submission</small>
+   <small>MargPulse 2.0 · Edge-AI Highway Copilot &amp; Trauma Response Network</small>
   </div>
   <p>
-   Independent hackathon prototype. Not an authorized emergency service
+   Independent safety demonstration prototype. Not an authorized emergency service
    or clinically validated medical device.
   </p>
  </div>
@@ -1129,7 +1135,40 @@ let simMultiplier=5;
 let missHazard="Unlit 2W";
 let visionFilter=false;
 let visionAutoTimer=null;
+let visionAnimFrame=null;
+let visionPhase=0;
 let lastVisionAlert=0;
+let mapMode="satellite";
+let nhTraffic=[
+ {t:.06,dir:1,lane:-3,type:"truck",speed:58},
+ {t:.14,dir:1,lane:-3,type:"car",speed:76},
+ {t:.23,dir:1,lane:-3,type:"2w",speed:48},
+ {t:.31,dir:1,lane:-3,type:"car",speed:64},
+ {t:.44,dir:1,lane:-3,type:"truck",speed:52},
+ {t:.58,dir:1,lane:-3,type:"car",speed:71},
+ {t:.74,dir:1,lane:-3,type:"2w",speed:45},
+ {t:.86,dir:1,lane:-3,type:"car",speed:62},
+ {t:.18,dir:-1,lane:3,type:"car",speed:74},
+ {t:.39,dir:-1,lane:3,type:"truck",speed:55},
+ {t:.63,dir:-1,lane:3,type:"car",speed:68},
+ {t:.82,dir:-1,lane:3,type:"2w",speed:49}
+];
+
+function trafficSegmentStatus(progress){
+ const nearVehicles=nhTraffic.filter(v=>Math.abs(v.t-progress)<.18);
+ const avg=nearVehicles.length?Math.round(nearVehicles.reduce((s,v)=>s+v.speed,0)/nearVehicles.length):72;
+ if(nearVehicles.length>=4||avg<50)return {label:"Heavy",color:"#ef4444",badge:"red",avg};
+ if(nearVehicles.length>=2||avg<65)return {label:"Moderate",color:"#f59e0b",badge:"amber",avg};
+ return {label:"Clear",color:"#10b981",badge:"green",avg};
+}
+
+function tickTraffic(){
+ nhTraffic.forEach(v=>{
+  v.t+=v.dir*(v.speed/36000);
+  if(v.t>1)v.t-=1;
+  if(v.t<0)v.t+=1;
+ });
+}
 
 function save(){
  try{
@@ -1191,6 +1230,7 @@ $("mobileNav").innerHTML=pages.map(p=>
 function showHome(){
  stopCamera();
  stopVisionAuto();
+ stopVisionAnim();
  driving=false;
  save();
  $("landing").hidden=false;
@@ -1202,7 +1242,7 @@ function showHome(){
 
 function go(page){
  if(!pages.some(p=>p[0]===page))return;
- if(currentPage==="vision"&&page!=="vision"){stopCamera();stopVisionAuto();}
+ if(currentPage==="vision"&&page!=="vision"){stopCamera();stopVisionAuto();stopVisionAnim();}
 
  currentPage=page;
  $("landing").hidden=true;
@@ -1238,10 +1278,13 @@ function render(){
  if(currentPage==="driver")updateDriver();
  if(currentPage==="vision"){
   updateVision();
+  startVisionAnim();
   if(cameraStream&&$("cameraVideo")){
    $("cameraVideo").srcObject=cameraStream;
    $("cameraVideo").hidden=false;
   }
+ }else{
+  stopVisionAnim();
  }
 }
 
@@ -1316,6 +1359,7 @@ function drawMap(progress=0,incident=false,stage=0,activeHospitalId=null){
   ];
  }
 
+ const sat=mapMode==="satellite";
  const car=along(progress);
  const ambulance=along(Math.max(0,progress-.32+stage*.08));
  const path=points.map(p=>p.join(",")).join(" ");
@@ -1327,52 +1371,87 @@ function drawMap(progress=0,incident=false,stage=0,activeHospitalId=null){
  const heatSVG=state.misses.slice(0,30).map(m=>{
   const t=Math.max(0,Math.min(1,(m.position||0)/CORRIDOR_METERS));
   const p=along(t);
-  return `<circle cx="${p[0]}" cy="${p[1]}" r="18" fill="#bf1d2d" fill-opacity=".22"/>
-  <circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#bf1d2d" fill-opacity=".45"/>`;
+  return `<circle cx="${p[0]}" cy="${p[1]}" r="18" fill="#ef4444" fill-opacity=".24"/>
+  <circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#ef4444" fill-opacity=".5"/>`;
  }).join("");
 
+ const trafficSVG=nhTraffic.map(v=>{
+  const p=along(v.t);
+  const fill=v.type==="truck"?"#f59e0b":v.type==="2w"?"#38bdf8":"#f8fafc";
+  const w=v.type==="truck"?7:v.type==="2w"?4:5;
+  return `<rect x="${p[0]-w/2}" y="${p[1]+v.lane-2}" width="${w}" height="4" rx="1.5" fill="${fill}" opacity=".95"/>`;
+ }).join("");
+
+ const seg0=[points[0],points[1],points[2]].map(p=>p.join(",")).join(" ");
+ const seg1=[points[2],points[3],points[4]].map(p=>p.join(",")).join(" ");
+ const seg2=[points[4],points[5],points[6],points[7]].map(p=>p.join(",")).join(" ");
+
  return `<svg viewBox="0 0 520 365" role="img"
- aria-label="Schematic demonstration highway with blackspots and hospitals">
+ aria-label="${sat?"Satellite":"Schematic"} demonstration highway with real-time NH-48 traffic, blackspots and hospitals">
 
+ ${sat?`
+ <defs>
+  <linearGradient id="satBg" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0%" stop-color="#1b2a22"/>
+   <stop offset="50%" stop-color="#223428"/>
+   <stop offset="100%" stop-color="#18261e"/>
+  </linearGradient>
+ </defs>
+ <rect width="520" height="365" fill="url(#satBg)"/>
+ <path d="M0 15L150 0L195 92L75 142L0 110Z M315 0L520 0L520 68L415 112Z M295 235L520 192L520 365L365 365Z" fill="#2a3d2b" opacity=".85"/>
+ <path d="M120 175L235 215L210 315L90 270Z M360 110L475 140L445 220L340 185Z" fill="#323b2a" opacity=".65"/>
+ <g stroke="#394d3b" stroke-width="1" opacity=".55" fill="none">
+  <path d="M0 95L160 140M40 245L185 320M310 20L490 95M280 280L510 240"/>
+  <path d="M85 0L125 365M255 0L215 365M425 0L465 365"/>
+ </g>
+ <g fill="#42544a" opacity=".55">
+  <rect x="28" y="295" width="38" height="22" rx="3"/><rect x="168" y="182" width="44" height="26" rx="3"/><rect x="435" y="42" width="40" height="24" rx="3"/>
+ </g>
+ <path d="M15 4Q90 80 188 64T326 106T520 70" stroke="#18384d" stroke-width="16" fill="none"/>
+ <path d="M15 4Q90 80 188 64T326 106T520 70" stroke="#2c5f7d" stroke-width="4" fill="none" opacity=".6"/>
+ <g stroke="#3f4b56" stroke-width="6" fill="none" opacity=".8">
+  <path d="M86 148L140 215L195 260"/>
+  <path d="M291 66L260 132M397 201L342 130L458 107"/>
+ </g>
+ `:`
  <rect width="520" height="365" fill="#eef2ee"/>
-
- <path d="M0 23L135 0L178 73L91 120L0 94Z
- M340 0L520 0L520 54L440 95Z
- M300 250L520 206L520 365L385 365Z"
- fill="#dce8da"/>
-
+ <path d="M0 23L135 0L178 73L91 120L0 94Z M340 0L520 0L520 54L440 95Z M300 250L520 206L520 365L385 365Z" fill="#dce8da"/>
  <g stroke="#d4ddd6" fill="none" stroke-width="2">
   <path d="M0 112L130 157L229 58L520 182"/>
   <path d="M51 0L99 365M236 0L188 365M406 0L454 365"/>
   <path d="M0 237L520 274M0 60L520 332"/>
   <path d="M0 340L350 25M147 365L520 110"/>
  </g>
-
- <path d="M15 4Q90 80 188 64T326 106T520 70"
- stroke="#c4dce6" stroke-width="15" fill="none"/>
-
+ <path d="M15 4Q90 80 188 64T326 106T520 70" stroke="#c4dce6" stroke-width="15" fill="none"/>
  <g stroke="#fff" stroke-width="8" fill="none">
   <path d="M86 148L140 215L195 260"/>
   <path d="M291 66L260 132M397 201L342 130L458 107"/>
  </g>
+ `}
 
  <polyline points="${path}" fill="none"
- stroke="#b7c4d0" stroke-width="22"
+ stroke="${sat?"#475569":"#b7c4d0"}" stroke-width="22"
  stroke-linejoin="round" stroke-linecap="round"/>
 
  <polyline points="${path}" fill="none"
- stroke="#203a5f" stroke-width="15"
+ stroke="${sat?"#1f2937":"#203a5f"}" stroke-width="15"
  stroke-linejoin="round" stroke-linecap="round"/>
 
+ <polyline points="${seg0}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-opacity=".75" stroke-linejoin="round"/>
+ <polyline points="${seg1}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-opacity=".8" stroke-linejoin="round"/>
+ <polyline points="${seg2}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-opacity=".75" stroke-linejoin="round"/>
+
  <polyline points="${path}" fill="none"
- stroke="#fff" stroke-width="1.5" stroke-dasharray="8 8"/>
+ stroke="${sat?"#facc15":"#fff"}" stroke-width="1.4" stroke-dasharray="7 7" opacity=".85"/>
+
+ ${trafficSVG}
 
  ${[.1,.35,.62,.85].map(t=>{
   const p=along(t);
   return `<circle cx="${p[0]}" cy="${p[1]}" r="21"
-  fill="#f7c6a0" fill-opacity=".65"/>
+  fill="#f59e0b" fill-opacity="${sat?".28":".42"}"/>
   <circle cx="${p[0]}" cy="${p[1]}" r="6"
-  fill="#a65300" stroke="white" stroke-width="2"/>`;
+  fill="#d97706" stroke="white" stroke-width="2"/>`;
  }).join("")}
 
  ${heatSVG}
@@ -1382,18 +1461,18 @@ function drawMap(progress=0,incident=false,stage=0,activeHospitalId=null){
   const isSelected=h&&activeHospitalId===h.id;
   const fill=!h||!h.ready||h.beds===0?"#bf1d2d":(h.ct&&h.icu&&h.blood)?"#087a55":"#68788c";
   return `<g transform="translate(${p[0]} ${p[1]})">
-   ${isSelected?`<circle r="19" fill="none" stroke="#800020" stroke-width="2.5" stroke-dasharray="4 3"/>`:""}
+   ${isSelected?`<circle r="19" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4 3"/>`:""}
    <rect x="-12" y="-12" width="24" height="24" rx="6"
     fill="${fill}" stroke="white" stroke-width="2"/>
    <path d="M-6 0H6M0-6V6" stroke="white" stroke-width="3"/>
   </g>`;
  }).join("")}
 
- <g fill="#526174" font-size="12" font-family="Arial">
-  <text x="20" y="344">Sriperumbudur</text>
-  <text x="166" y="170">Kanchipuram</text>
-  <text x="395" y="33">Walajapet</text>
-  <text x="277" y="303">NH-48 · 42 KM</text>
+ <g fill="${sat?"#e2e8f0":"#526174"}" font-size="11.5" font-weight="600" font-family="Arial">
+  <text x="20" y="346">Sriperumbudur</text>
+  <text x="166" y="168">Kanchipuram</text>
+  <text x="395" y="32">Walajapet</text>
+  <text x="275" y="303">NH-48 · 42 KM LIVE</text>
  </g>
 
  <g transform="translate(${car[0]} ${car[1]})">
@@ -1413,9 +1492,9 @@ function drawMap(progress=0,incident=false,stage=0,activeHospitalId=null){
    <path d="M-6 0H6M0-6V6" stroke="#087a55" stroke-width="3"/>
   </g>`:""}`:""}
 
- <rect x="297" y="322" width="207" height="27" rx="6" fill="white"/>
- <text x="400" y="340" text-anchor="middle" font-size="11"
- fill="#526174" font-family="Arial">Schematic · Not for navigation</text>
+ <rect x="274" y="322" width="232" height="27" rx="6" fill="${sat?"rgba(15,23,42,.86)":"white"}"/>
+ <text x="390" y="340" text-anchor="middle" font-size="10.5"
+ fill="${sat?"#cbd5e1":"#526174"}" font-family="Arial">${sat?"Satellite View · Live NH-48 Traffic":"Schematic · Live NH-48 Traffic"}</text>
  </svg>`;
 }
 
@@ -1425,14 +1504,14 @@ $("heroMap").innerHTML=drawMap(.47);
 
 function renderDemo(){
  const scenarios=[
-  ["01","Overspeeding prevention","Approach a village blackspot and reduce speed to clear a warning.","startJourney()"],
-  ["02","Night-time pedestrian","Adjust closing speed and distance to calculate collision risk.","go('vision')"],
-  ["03","Two-wheeler accident","Trigger a potential collision and start a ten-second emergency countdown.","scenarioCrash('online')"],
-  ["04","Offline SMS fallback","Generate and decode compact emergency telemetry using a simulated SMS gateway.","scenarioCrash('sms')"],
-  ["05","Hospital capacity failure","Set the closest trauma centre to zero beds and rerun the recommendation.","capacityFailure()"],
-  ["06","False-alarm cancellation","Trigger a potential impact and cancel before the countdown finishes.","scenarioCrash('online')"],
-  ["07","Ambulance unavailable","Make ALS-02 unavailable and inspect the next suitable resource.","busyAmbulance()"],
-  ["08","No network available","Queue a demonstration SOS and restore connectivity to process it.","scenarioCrash('none')"]
+  ["01","Overspeeding prevention","Approach a village blackspot and reduce speed to clear a warning.","startJourney()","",`<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 13l4-4"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/><path d="M7 17h10" stroke-dasharray="2 2"/>`],
+  ["02","Night-time pedestrian","Adjust closing speed and distance to calculate collision risk.","go('vision')","navy",`<path d="M17.5 4.5a4 4 0 0 0 2 5.5 4.5 4.5 0 1 1-2-5.5z"/><circle cx="9" cy="9" r="2"/><path d="M9 12v4m-2.5-2.5L9 12l2.5 1.5M9 16l-2 4m2-4l2 4"/>`],
+  ["03","Two-wheeler accident","Trigger a potential collision and start a ten-second emergency countdown.","scenarioCrash('online')","",`<circle cx="6.5" cy="16.5" r="3"/><circle cx="17.5" cy="16.5" r="3"/><path d="M6.5 16.5L10.5 10h3.5l3.5 6.5M12 10l1.5-3h2.5"/><path d="M18 5l2-2m-1 5h3" stroke-width="1.8"/>`],
+  ["04","Offline SMS fallback","Generate and decode compact emergency telemetry using a simulated SMS gateway.","scenarioCrash('sms')","amber",`<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M7 17l-3 3v-3M8 10h8M8 13h5"/><circle cx="18.5" cy="6.5" r="2" fill="currentColor"/>`],
+  ["05","Hospital capacity failure","Set the closest trauma centre to zero beds and rerun the recommendation.","capacityFailure()","green",`<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/><path d="M17 3l4 4m0-4l-4 4" stroke-width="2"/>`],
+  ["06","False-alarm cancellation","Trigger a potential impact and cancel before the countdown finishes.","scenarioCrash('online')","green",`<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>`],
+  ["07","Ambulance unavailable","Make ALS-02 unavailable and inspect the next suitable resource.","busyAmbulance()","amber",`<rect x="2" y="8" width="12" height="8" rx="1.5"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/><path d="M8 12h2M9 11v2"/>`],
+  ["08","No network available","Queue a demonstration SOS and restore connectivity to process it.","scenarioCrash('none')","navy",`<path d="M4 17v-3M9 17v-6M14 17V8M19 17V5"/><path d="M3 4l18 16" stroke-width="2"/>`]
  ];
 
  return pageHead("Simulation Centre",
@@ -1457,7 +1536,12 @@ function renderDemo(){
  <div class="grid3">
  ${scenarios.map(s=>`
  <article class="card scenario">
- <div class="feature-number">${s[0]}</div>
+ <div class="scenario-head">
+  <div class="feature-number" style="margin:0">${s[0]}</div>
+  <div class="scenario-graphic ${s[4]}" aria-hidden="true">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s[5]}</svg>
+  </div>
+ </div>
  <h3>${s[1]}</h3>
  <p>${s[2]}</p>
  <button class="btn secondary full" onclick="${s[3]}">Start Scenario →</button>
@@ -1623,8 +1707,15 @@ function renderDriver(){
  <div class="stack">
  <div class="card">
  <div class="row between">
-  <h3 style="margin:0">Highway navigation</h3>
-  <span class="badge">NH-48 demo</span>
+  <h3 style="margin:0">Satellite highway navigation</h3>
+  <div class="row" style="gap:8px">
+   <span class="badge ${trafficSegmentStatus(state.position/CORRIDOR_METERS).badge}" id="trafficBadge">
+    NH-48: ${trafficSegmentStatus(state.position/CORRIDOR_METERS).label}
+   </span>
+   <button class="btn secondary small" onclick="mapMode=mapMode==='satellite'?'schematic':'satellite';render()">
+    ${mapMode==="satellite"?"Schematic":"Satellite"}
+   </button>
+  </div>
  </div>
 
  <div class="map" id="driverMap" style="margin-top:18px"></div>
@@ -1738,9 +1829,15 @@ function updateDriver(){
   if(!over)lastWarning="";
  }
 
+ const traffic=trafficSegmentStatus(state.position/CORRIDOR_METERS);
+ if($("trafficBadge")){
+  $("trafficBadge").className="badge "+traffic.badge;
+  $("trafficBadge").textContent="NH-48: "+traffic.label+" · "+traffic.avg+" km/h";
+ }
  $("driverMap").innerHTML=drawMap(state.position/CORRIDOR_METERS);
  $("journeyInfo").innerHTML=
   info("Corridor position",(state.position/1000).toFixed(2)+" / 42.00 km")+
+  info("NH-48 Traffic Flow",traffic.label+" ("+traffic.avg+" km/h avg · "+nhTraffic.length+" tracked vehicles)")+
   info("GPS coordinates",gps.lat.toFixed(4)+", "+gps.lng.toFixed(4)+" ("+gps.source+")")+
   info("Upcoming blackspot",next?next.name:"End of NH-48 corridor")+
   info("Haversine distance",haversineDist!==null?haversineDist+" m (radius "+next.radius+" m)":"—")+
@@ -1748,14 +1845,20 @@ function updateDriver(){
 }
 
 setInterval(()=>{
- if(!driving||crashActive)return;
- state.position+=state.speed/3.6*simMultiplier;
- if(state.position>=CORRIDOR_METERS){
-  driving=false;
-  state.position=0;
-  notify("42 km NH-48 corridor completed. Start again to repeat.");
+ tickTraffic();
+ if(driving&&!crashActive){
+  state.position+=state.speed/3.6*simMultiplier;
+  if(state.position>=CORRIDOR_METERS){
+   driving=false;
+   state.position=0;
+   notify("42 km NH-48 corridor completed. Start again to repeat.");
+  }
  }
  if(currentPage==="driver")updateDriver();
+ else if(currentPage==="control"&&$("controlMap")){
+  const i=getIncident();
+  $("controlMap").innerHTML=drawMap(i?i.position/CORRIDOR_METERS:.45,!!i&&i.stage<9,i?i.stage:0,i?(i.hospital||(recommendHospital(i.score)||{}).id):null);
+ }
 },1000);
 
 function gpsHTML(){
@@ -1812,28 +1915,39 @@ function renderVision(){
 
  <div class="vision ${visionFilter?"night-glare":""}" id="visionBox">
  <svg viewBox="0 0 500 335" role="img" aria-label="Night road hazard simulation">
- <rect width="500" height="335" fill="#101a2b"/>
- <circle cx="398" cy="48" r="19" fill="#e9e8cf"/>
- <path d="M0 140L100 95L165 125L210 95L300 132L375 86L500 136V180H0Z"
- fill="#1d3040"/>
- <path d="M205 136H295L495 335H5Z" fill="#354151"/>
- <path d="M205 136L5 335M295 136L495 335"
- stroke="#d9dbdd" stroke-width="3"/>
- <path d="M250 141V158M250 177V205M250 230V274M250 305V335"
- stroke="#e9e2c0" stroke-width="5"/>
- <path d="M36 335L180 172L320 172L464 335Z" fill="#d4cf9b" opacity=".11"/>
+ <defs>
+  <radialGradient id="glareBloom" cx="50%" cy="50%" r="50%">
+   <stop offset="0%" stop-color="#fff8d6" stop-opacity=".95"/>
+   <stop offset="35%" stop-color="#fde68a" stop-opacity=".38"/>
+   <stop offset="100%" stop-color="#fde68a" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="headlightCone" x1="0" y1="1" x2="0" y2="0">
+   <stop offset="0%" stop-color="#fef3c7" stop-opacity=".22"/>
+   <stop offset="100%" stop-color="#fef3c7" stop-opacity=".03"/>
+  </linearGradient>
+ </defs>
+ <rect width="500" height="335" fill="#09101d"/>
+ <circle cx="398" cy="48" r="19" fill="#e9e8cf" opacity=".85"/>
+ <path d="M0 140L100 95L165 125L210 95L300 132L375 86L500 136V180H0Z" fill="#132230"/>
+ <path d="M205 136H295L495 335H5Z" fill="#26303d"/>
+ <path d="M205 136L5 335M295 136L495 335" stroke="#cbd5e1" stroke-width="2.5"/>
+ <g id="visionRoadLines" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"></g>
+ <g id="visionReflectors"></g>
+ <path d="M36 335L180 172L320 172L464 335Z" fill="url(#headlightCone)"/>
+ <g id="oncomingGlare" opacity=".8">
+  <circle cx="223" cy="154" r="24" fill="url(#glareBloom)"/>
+  <circle cx="235" cy="154" r="18" fill="url(#glareBloom)"/>
+ </g>
+ <rect id="visionWarningFlash" width="500" height="335" fill="none" stroke="#ef4444" stroke-width="8" opacity="0"/>
 
  <g id="detectedObject" transform="translate(315 192)">
- <rect x="-29" y="-65" width="58" height="110"
- fill="none" stroke="#ffb657" stroke-width="2"/>
- <g id="objectShape">
- <circle cx="0" cy="-39" r="9" fill="#e0e5eb"/>
- <path d="M0-27V5M-18-8L0-20L18-8M0 5L-14 32M0 5L14 32"
- stroke="#e0e5eb" stroke-width="6" fill="none" stroke-linecap="round"/>
- </g>
+  <path id="reticleBox" d="M-32-52V-66H-18 M18-66H32V-52 M-32 32V46H-18 M18 46H32V32"
+   fill="none" stroke="#ffb657" stroke-width="2.5" stroke-linecap="round"/>
+  <text id="reticleHud" y="-73" text-anchor="middle" fill="#ffb657" font-size="10" font-family="monospace" font-weight="bold">VRU · 35m</text>
+  <g id="objectShape"></g>
  </g>
  </svg>
- <span class="vision-tag">SIMULATED DETECTION</span>
+ <span class="vision-tag" id="visionHudTag">EDGE-AI NIGHT VISION · LIVE</span>
  </div>
 
  <div id="visionAlert"></div>
@@ -1926,6 +2040,16 @@ function updateVision(){
   info("Detection source","Simulation");
 
  const scale=1.4-visionDistance/110;
+ const hudColor=ttc<2?"#ef4444":ttc<4?"#f59e0b":"#34d399";
+
+ if($("reticleBox"))$("reticleBox").setAttribute("stroke",hudColor);
+ if($("reticleHud")){
+  $("reticleHud").setAttribute("fill",hudColor);
+  $("reticleHud").textContent=(visionObject==="Two-wheeler"?"2W":"PED")+" · "+visionDistance+"m · "+(Number.isFinite(ttc)?ttc.toFixed(1)+"s":"STATIC");
+ }
+ if($("visionHudTag")){
+  $("visionHudTag").textContent=ttc<2?"CRITICAL COLLISION RISK":ttc<4?"ELEVATED VRU RISK":"EDGE-AI NIGHT VISION · LIVE";
+ }
 
  if(ttc<2&&Date.now()-lastVisionAlert>5000){
   lastVisionAlert=Date.now();
@@ -1941,13 +2065,66 @@ function updateVision(){
   <circle cx="14" cy="21" r="13" stroke="white" fill="none" stroke-width="3"/>
   <path d="M-14 21L0 1L14 21H-14M0 1V-20L13-7"
    stroke="white" fill="none" stroke-width="4"/>
-  <circle cy="-32" r="8" fill="white"/>`;
+  <circle cy="-32" r="8" fill="white"/>
+  <circle cx="0" cy="-6" r="3" fill="#ef4444" opacity=".9"/>`;
  }else{
   $("objectShape").innerHTML=`
   <circle cy="-39" r="9" fill="#e0e5eb"/>
   <path d="M0-27V5M-18-8L0-20L18-8M0 5L-14 32M0 5L14 32"
   stroke="#e0e5eb" stroke-width="6" fill="none" stroke-linecap="round"/>`;
  }
+}
+
+function stopVisionAnim(){
+ if(visionAnimFrame){
+  cancelAnimationFrame(visionAnimFrame);
+  visionAnimFrame=null;
+ }
+}
+
+function startVisionAnim(){
+ stopVisionAnim();
+ function frame(){
+  if(currentPage!=="vision"||$("application").hidden){
+   visionAnimFrame=null;
+   return;
+  }
+  const roadLines=$("visionRoadLines");
+  const reflectors=$("visionReflectors");
+  if(roadLines&&reflectors){
+   visionPhase=(visionPhase+(visionSpeed/140)*0.028)%1;
+   let linesHTML="";
+   let reflHTML="";
+   for(let k=0;k<6;k++){
+    const p=(k/6+visionPhase)%1;
+    const p2=Math.min(1,p+0.075);
+    const y1=138+Math.pow(p,1.85)*197;
+    const y2=138+Math.pow(p2,1.85)*197;
+    linesHTML+=`<line x1="250" y1="${y1.toFixed(1)}" x2="250" y2="${y2.toFixed(1)}" opacity="${(.3+p*.7).toFixed(2)}"/>`;
+
+    const spread=45+Math.pow(p,1.85)*205;
+    const rSize=1.5+p*3.5;
+    reflHTML+=`<circle cx="${(250-spread).toFixed(1)}" cy="${y1.toFixed(1)}" r="${rSize.toFixed(1)}" fill="#f87171" opacity="${(.35+p*.65).toFixed(2)}"/>`;
+    reflHTML+=`<circle cx="${(250+spread).toFixed(1)}" cy="${y1.toFixed(1)}" r="${rSize.toFixed(1)}" fill="#fbbf24" opacity="${(.35+p*.65).toFixed(2)}"/>`;
+   }
+   roadLines.innerHTML=linesHTML;
+   reflectors.innerHTML=reflHTML;
+
+   const glare=$("oncomingGlare");
+   if(glare){
+    const pulse=0.55+0.35*Math.sin(Date.now()/380);
+    glare.setAttribute("opacity",pulse.toFixed(2));
+   }
+
+   const ttc=visionSpeed>0?visionDistance/(visionSpeed/3.6):Infinity;
+   const flash=$("visionWarningFlash");
+   if(flash){
+    flash.setAttribute("opacity",ttc<2?(0.35+0.45*Math.abs(Math.sin(Date.now()/140))).toFixed(2):"0");
+   }
+  }
+  visionAnimFrame=requestAnimationFrame(frame);
+ }
+ visionAnimFrame=requestAnimationFrame(frame);
 }
 
 async function startCamera(){
@@ -2296,7 +2473,7 @@ function renderControl(){
  <span class="badge green">Local state</span>
  </div>
 
- <div class="map" style="margin:18px 0">
+ <div class="map" id="controlMap" style="margin:18px 0">
  ${drawMap(i?i.position/CORRIDOR_METERS:.45,!!i&&i.stage<9,i?i.stage:0,i?(i.hospital||(recommendHospital(i.score)||{}).id):null)}
  </div>
  <small>Illustrative route and movement. Not GPS navigation.</small>
@@ -3034,7 +3211,7 @@ function renderSettings(){
 
  <div class="card" style="margin-top:22px">
  <h3>About this implementation</h3>
- <p>MargPulse · Road Safety Hackathon 2027 prototype.</p>
+ <p>MargPulse 2.0 · Edge-AI Highway Copilot &amp; Golden-Hour Trauma Response prototype.</p>
  <p>Built using HTML, CSS, JavaScript and browser APIs.
  The highway visualization is an original schematic, not a verified
  geographical map.</p>
@@ -3071,6 +3248,7 @@ function resetDemo(){
  if(window.speechSynthesis)speechSynthesis.cancel();
  stopCamera();
  stopVisionAuto();
+ stopVisionAnim();
 
  state=initialState();
  save();
