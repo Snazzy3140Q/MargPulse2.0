@@ -612,6 +612,12 @@ tr:last-child td{border-bottom:0}
  .card{padding:16px}
  .eyebrow{letter-spacing:.6px}
 }
+.hospital-group{margin:24px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hospital-group h3{margin:0;font-size:18px}
+.hospital-card.unavailable{opacity:.78;border-style:dashed}
+.cap-toggle{cursor:pointer;border:1px solid transparent;font:inherit;transition:transform .12s ease,opacity .12s ease}
+.cap-toggle:hover{transform:translateY(-1px);opacity:.9}
+.vision.night-glare svg,.vision.night-glare video{filter:contrast(1.45) brightness(1.28) saturate(1.15)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{
   scroll-behavior:auto!important;
@@ -1028,12 +1034,42 @@ const stages = [
  "Mission Completed"
 ];
 
+const CORRIDOR_METERS = 42000;
+
 const blackspots = [
- {name:"Village Junction",at:1000,limit:50},
- {name:"Unlit Curve",at:3500,limit:40},
- {name:"Two-Wheeler Crossing",at:6200,limit:50},
- {name:"Market Entry",at:8500,limit:30}
+ {name:"Village Junction (Sriperumbudur)",at:4200,limit:50,radius:500,lat:12.9675,lng:79.9419},
+ {name:"Unlit Curve (Sunguvarchatram)",at:14700,limit:40,radius:500,lat:12.9120,lng:79.8620},
+ {name:"Two-Wheeler Crossing (Kanchipuram)",at:26000,limit:50,radius:500,lat:12.8580,lng:79.7180},
+ {name:"Market Entry (Walajapet)",at:35700,limit:30,radius:500,lat:12.9240,lng:79.3860}
 ];
+
+function haversineMeters(lat1,lon1,lat2,lon2){
+ const R=6371000;
+ const toRad=d=>d*Math.PI/180;
+ const dLat=toRad(lat2-lat1);
+ const dLon=toRad(lon2-lon1);
+ const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function corridorGPS(pos){
+ if(realGPS)return {lat:realGPS.latitude,lng:realGPS.longitude,source:"Device GPS"};
+ const t=Math.max(0,Math.min(1,(pos||0)/CORRIDOR_METERS));
+ const pts=[
+  [12.9675,79.9419],
+  [12.9120,79.8620],
+  [12.8580,79.7180],
+  [12.9240,79.3860]
+ ];
+ const seg=t*(pts.length-1);
+ const idx=Math.min(pts.length-2,Math.floor(seg));
+ const f=seg-idx;
+ return {
+  lat:pts[idx][0]+(pts[idx+1][0]-pts[idx][0])*f,
+  lng:pts[idx][1]+(pts[idx+1][1]-pts[idx][1])*f,
+  source:"NH-48 Corridor"
+ };
+}
 
 function initialState(){
  return {
@@ -1089,7 +1125,11 @@ let visionDistance=35;
 let visionSpeed=72;
 let visionObject="Pedestrian";
 let realGPS=null;
-let speechEnabled=false;
+let simMultiplier=5;
+let missHazard="Unlit 2W";
+let visionFilter=false;
+let visionAutoTimer=null;
+let lastVisionAlert=0;
 
 function save(){
  try{
@@ -1150,6 +1190,7 @@ $("mobileNav").innerHTML=pages.map(p=>
 
 function showHome(){
  stopCamera();
+ stopVisionAuto();
  driving=false;
  save();
  $("landing").hidden=false;
@@ -1161,7 +1202,7 @@ function showHome(){
 
 function go(page){
  if(!pages.some(p=>p[0]===page))return;
- if(currentPage==="vision"&&page!=="vision")stopCamera();
+ if(currentPage==="vision"&&page!=="vision"){stopCamera();stopVisionAuto();}
 
  currentPage=page;
  $("landing").hidden=true;
@@ -1258,7 +1299,7 @@ function recommendHospital(score){
 
 /* ORIGINAL SCHEMATIC HIGHWAY VISUALIZATION */
 
-function drawMap(progress=0,incident=false,stage=0){
+function drawMap(progress=0,incident=false,stage=0,activeHospitalId=null){
  const points=[
   [42,315],[95,285],[140,215],[212,195],
   [260,132],[342,130],[408,72],[478,52]
@@ -1279,9 +1320,16 @@ function drawMap(progress=0,incident=false,stage=0){
  const ambulance=along(Math.max(0,progress-.32+stage*.08));
  const path=points.map(p=>p.join(",")).join(" ");
 
- const hospitals=[
+ const hospitalCoords=[
   [86,148],[195,260],[291,66],[397,201],[458,107]
  ];
+
+ const heatSVG=state.misses.slice(0,30).map(m=>{
+  const t=Math.max(0,Math.min(1,(m.position||0)/CORRIDOR_METERS));
+  const p=along(t);
+  return `<circle cx="${p[0]}" cy="${p[1]}" r="18" fill="#bf1d2d" fill-opacity=".22"/>
+  <circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#bf1d2d" fill-opacity=".45"/>`;
+ }).join("");
 
  return `<svg viewBox="0 0 520 365" role="img"
  aria-label="Schematic demonstration highway with blackspots and hospitals">
@@ -1327,18 +1375,25 @@ function drawMap(progress=0,incident=false,stage=0){
   fill="#a65300" stroke="white" stroke-width="2"/>`;
  }).join("")}
 
- ${hospitals.map((p,i)=>`
-  <g transform="translate(${p[0]} ${p[1]})">
+ ${heatSVG}
+
+ ${hospitalCoords.map((p,idx)=>{
+  const h=state.hospitals[idx];
+  const isSelected=h&&activeHospitalId===h.id;
+  const fill=!h||!h.ready||h.beds===0?"#bf1d2d":(h.ct&&h.icu&&h.blood)?"#087a55":"#68788c";
+  return `<g transform="translate(${p[0]} ${p[1]})">
+   ${isSelected?`<circle r="19" fill="none" stroke="#800020" stroke-width="2.5" stroke-dasharray="4 3"/>`:""}
    <rect x="-12" y="-12" width="24" height="24" rx="6"
-    fill="${i<2?"#68788c":"#087a55"}" stroke="white" stroke-width="2"/>
+    fill="${fill}" stroke="white" stroke-width="2"/>
    <path d="M-6 0H6M0-6V6" stroke="white" stroke-width="3"/>
-  </g>`).join("")}
+  </g>`;
+ }).join("")}
 
  <g fill="#526174" font-size="12" font-family="Arial">
   <text x="20" y="344">Sriperumbudur</text>
   <text x="166" y="170">Kanchipuram</text>
   <text x="395" y="33">Walajapet</text>
-  <text x="277" y="303">NH-48 DEMO</text>
+  <text x="277" y="303">NH-48 · 42 KM</text>
  </g>
 
  <g transform="translate(${car[0]} ${car[1]})">
@@ -1420,7 +1475,7 @@ function fullDemo(){
  state.vehicle="2W";
  state.rollover=true;
  state.network="online";
- state.position=3500;
+ state.position=14700;
  save();
  go("driver");
  triggerCrash();
@@ -1438,7 +1493,7 @@ function scenarioCrash(network){
 }
 
 function startJourney(){
- state.position=500;
+ state.position=2500;
  state.speed=82;
  lastWarning="";
  driving=true;
@@ -1448,8 +1503,11 @@ function startJourney(){
 }
 
 function capacityFailure(){
- state.hospitals[2].beds=0;
- log("Trauma Centre A capacity changed to zero.");
+ const t=state.hospitals.find(h=>h.id===3)||state.hospitals[2];
+ if(t){
+  t.beds=0;
+  log(t.name+" capacity changed to zero.");
+ }
  go("hospital");
  notify("Trauma Centre A is full. Recommendation recalculated.");
 }
@@ -1502,7 +1560,16 @@ function renderDriver(){
   <div class="row between"><small>0 km/h</small><small>160 km/h</small></div>
  </div>
 
- <button class="btn full" id="journeyButton" onclick="toggleJourney()">
+ <div class="row between" style="margin-top:14px">
+  <label for="simSpeed" style="margin:0">Simulation speed</label>
+  <select id="simSpeed" style="width:auto" onchange="simMultiplier=Number(this.value)">
+   <option value="1" ${simMultiplier===1?"selected":""}>1x (Real-time)</option>
+   <option value="5" ${simMultiplier===5?"selected":""}>5x (Demo)</option>
+   <option value="15" ${simMultiplier===15?"selected":""}>15x (Fast)</option>
+  </select>
+ </div>
+
+ <button class="btn full" style="margin-top:14px" id="journeyButton" onclick="toggleJourney()">
  ${driving?"Pause Journey":"Start Journey"}
  </button>
 
@@ -1564,8 +1631,18 @@ function renderDriver(){
 
  <div id="journeyInfo"></div>
 
- <button class="btn secondary full" style="margin-top:18px"
- onclick="reportMiss()">Report Near Miss</button>
+ <div class="form-grid" style="margin-top:18px;align-items:end">
+  <div>
+   <label for="missHazardSelect">Near-miss hazard type</label>
+   <select id="missHazardSelect" onchange="missHazard=this.value">
+    <option ${missHazard==="Unlit 2W"?"selected":""}>Unlit 2W</option>
+    <option ${missHazard==="Crossing Pedestrian"?"selected":""}>Crossing Pedestrian</option>
+    <option ${missHazard==="Sharp Curve"?"selected":""}>Sharp Curve</option>
+    <option ${missHazard==="Road Hazard"?"selected":""}>Road Hazard</option>
+   </select>
+  </div>
+  <button class="btn secondary full" onclick="reportMiss()">1-Tap Near Miss</button>
+ </div>
 
  <button class="btn navy full" style="margin-top:10px"
  onclick="go('vision')">Open Night Vision →</button>
@@ -1618,9 +1695,11 @@ function toggleJourney(){
 function updateDriver(){
  if(!$("speedValue"))return;
 
- const next=blackspots.find(b=>b.at+150>=state.position);
- const distance=next?Math.round(next.at-state.position):null;
- const approaching=next&&distance<=500&&distance>=-150;
+ const gps=corridorGPS(state.position);
+ const next=blackspots.find(b=>b.at+b.radius>=state.position);
+ const linearDist=next?Math.round(next.at-state.position):null;
+ const haversineDist=next?Math.round(haversineMeters(gps.lat,gps.lng,next.lat,next.lng)):null;
+ const approaching=next&&linearDist<=1200&&linearDist>=-next.radius;
  const limit=approaching?next.limit:80;
  const over=state.speed>limit;
 
@@ -1635,8 +1714,8 @@ function updateDriver(){
 
  if(approaching){
   $("driverAlert").innerHTML=`<div class="alert ${over?"critical":"success"}">
-  <strong>${next.name} ${distance>0?"ahead":"zone"}</strong>
-  ${distance>0?distance+" m remaining":"Inside marked zone"} ·
+  <strong>${next.name} ${linearDist>0?"ahead":"zone"}</strong>
+  ${linearDist>0?linearDist+" m corridor · "+haversineDist+" m Haversine":"Inside "+next.radius+" m geofence"} ·
   Demo limit ${limit} km/h.<br>
   ${over?"Please reduce speed.":"Speed within demonstration limit."}
   </div>`;
@@ -1659,21 +1738,22 @@ function updateDriver(){
   if(!over)lastWarning="";
  }
 
- $("driverMap").innerHTML=drawMap(state.position/10000);
+ $("driverMap").innerHTML=drawMap(state.position/CORRIDOR_METERS);
  $("journeyInfo").innerHTML=
-  info("Route position",(state.position/1000).toFixed(2)+" km")+
-  info("Upcoming hazard",next?next.name:"End of route")+
-  info("Distance",next?Math.max(0,distance)+" m":"—")+
+  info("Corridor position",(state.position/1000).toFixed(2)+" / 42.00 km")+
+  info("GPS coordinates",gps.lat.toFixed(4)+", "+gps.lng.toFixed(4)+" ("+gps.source+")")+
+  info("Upcoming blackspot",next?next.name:"End of NH-48 corridor")+
+  info("Haversine distance",haversineDist!==null?haversineDist+" m (radius "+next.radius+" m)":"—")+
   info("Near-miss reports",state.misses.length);
 }
 
 setInterval(()=>{
  if(!driving||crashActive)return;
- state.position+=state.speed/3.6;
- if(state.position>=10000){
+ state.position+=state.speed/3.6*simMultiplier;
+ if(state.position>=CORRIDOR_METERS){
   driving=false;
   state.position=0;
-  notify("Journey completed. Start again to repeat.");
+  notify("42 km NH-48 corridor completed. Start again to repeat.");
  }
  if(currentPage==="driver")updateDriver();
 },1000);
@@ -1703,16 +1783,18 @@ function getGPS(){
  },{enableHighAccuracy:true,timeout:10000});
 }
 
-function reportMiss(){
+function reportMiss(customHazard){
+ const hazard=customHazard||missHazard||"Road hazard";
  state.misses.unshift({
   time:new Date().toISOString(),
   speed:state.speed,
   position:Math.round(state.position),
-  hazard:"Road hazard"
+  hazard
  });
- log("Near miss recorded at "+Math.round(state.position)+" m.");
- notify("Near miss recorded. Analytics updated.");
- updateDriver();
+ log("Near miss ("+hazard+") recorded at "+(state.position/1000).toFixed(2)+" km.");
+ notify("Near miss recorded ("+hazard+"). Heatmap & analytics updated.");
+ if(currentPage==="driver")updateDriver();
+ else save();
 }
 
 /* NIGHT VISION */
@@ -1728,7 +1810,7 @@ function renderVision(){
  <span class="badge amber">Simulation</span>
  </div>
 
- <div class="vision">
+ <div class="vision ${visionFilter?"night-glare":""}" id="visionBox">
  <svg viewBox="0 0 500 335" role="img" aria-label="Night road hazard simulation">
  <rect width="500" height="335" fill="#101a2b"/>
  <circle cx="398" cy="48" r="19" fill="#e9e8cf"/>
@@ -1796,13 +1878,27 @@ function renderVision(){
 
  <div class="code">TTC = Distance ÷ Closing speed (m/s)</div>
 
- <button class="btn danger full" onclick="visionDistance=15;visionSpeed=72;render();speak('Warning. Simulated pedestrian ahead.')">
+ <div class="row" style="margin-top:12px">
+  <button class="btn ${visionAutoTimer?"danger":"secondary"} full" onclick="toggleVisionAuto()">
+   ${visionAutoTimer?"Stop Auto-Approach":"Simulate Moving Approach"}
+  </button>
+  <button class="btn secondary full" onclick="visionFilter=!visionFilter;$('visionBox').classList.toggle('night-glare',visionFilter)">
+   Toggle Night-Glare Filter
+  </button>
+ </div>
+
+ <button class="btn danger full" style="margin-top:12px" onclick="visionDistance=15;visionSpeed=72;render();speak('Warning. Simulated '+visionObject+' ahead.')">
  Introduce High-Risk Hazard
  </button>
 
  <button class="btn safe full" style="margin-top:12px"
- onclick="visionSpeed=0;render();speak('Simulated vehicle stopped.')">
+ onclick="stopVisionAuto();visionSpeed=0;render();speak('Simulated vehicle stopped.')">
  Simulate Braking
+ </button>
+
+ <button class="btn secondary full" style="margin-top:12px"
+ onclick="reportMiss(visionObject==='Two-wheeler'?'Unlit 2W':'Crossing Pedestrian')">
+ 1-Tap Log VRU Near-Miss
  </button>
 
  <div class="alert">
@@ -1830,6 +1926,11 @@ function updateVision(){
   info("Detection source","Simulation");
 
  const scale=1.4-visionDistance/110;
+
+ if(ttc<2&&Date.now()-lastVisionAlert>5000){
+  lastVisionAlert=Date.now();
+  speak("Collision risk. "+visionObject+" at "+visionDistance+" metres.");
+ }
 
  $("detectedObject").setAttribute("transform",
   `translate(315 ${185+scale*20}) scale(${scale})`);
@@ -1878,12 +1979,42 @@ function stopCamera(){
  }
 }
 
+function stopVisionAuto(){
+ if(visionAutoTimer){
+  clearInterval(visionAutoTimer);
+  visionAutoTimer=null;
+ }
+}
+
+function toggleVisionAuto(){
+ if(visionAutoTimer){
+  stopVisionAuto();
+  render();
+  return;
+ }
+ if(visionSpeed<20)visionSpeed=72;
+ if(visionDistance<=10)visionDistance=85;
+ visionAutoTimer=setInterval(()=>{
+  if(currentPage!=="vision"||$("application").hidden){stopVisionAuto();return;}
+  const step=Math.max(1,Math.round((visionSpeed/3.6)*0.4));
+  visionDistance=Math.max(5,visionDistance-step);
+  if($("distanceRange"))$("distanceRange").value=visionDistance;
+  updateVision();
+  if(visionDistance<=5){
+   stopVisionAuto();
+   if($("page"))render();
+  }
+ },400);
+ render();
+}
+
 /* OFFLINE SMS PROTOCOL */
 
 function telemetry(){
+ const gps=corridorGPS(state.position);
  return {
-  latitude:12.9362,
-  longitude:79.8615,
+  latitude:Number(gps.lat.toFixed(4)),
+  longitude:Number(gps.lng.toFixed(4)),
   speed:state.speed,
   impact:state.impact,
   vehicle:state.vehicle,
@@ -1928,8 +2059,8 @@ function renderSMS(){
  `<div class="grid2">
  <div class="card">
  <h3>Emergency encoder</h3>
- ${info("Latitude","12.9362")}
- ${info("Longitude","79.8615")}
+ ${info("Latitude",telemetry().latitude.toFixed(4))}
+ ${info("Longitude",telemetry().longitude.toFixed(4))}
  ${info("Speed",state.speed+" km/h")}
  ${info("Impact",state.impact+" G")}
  ${info("Vehicle",state.vehicle)}
@@ -1949,6 +2080,9 @@ function renderSMS(){
  <textarea rows="4" id="smsInput">${payload}</textarea>
  <button class="btn full" style="margin-top:12px" onclick="testDecode()">
  Decode Message
+ </button>
+ <button class="btn secondary full" style="margin-top:8px" onclick="dispatchFromSMS()">
+ Decode &amp; Dispatch to Control Room
  </button>
  <div id="decodeResult"></div>
  </div>
@@ -1995,6 +2129,17 @@ function testDecode(){
   ${info("Vehicle",t.vehicle)}
   ${info("Rollover",t.rollover?"Yes":"No")}
   </div>`;
+ }catch(e){
+  $("decodeResult").innerHTML=`<div class="alert critical">${escapeHTML(e.message)}</div>`;
+ }
+}
+
+function dispatchFromSMS(){
+ try{
+  const t=decodeSMS($("smsInput").value);
+  createIncident({...t,position:state.position,created:new Date().toISOString()},"sms");
+  go("control");
+  notify("SMS SOS decoded and dispatched to Control Room.");
  }catch(e){
   $("decodeResult").innerHTML=`<div class="alert critical">${escapeHTML(e.message)}</div>`;
  }
@@ -2152,7 +2297,7 @@ function renderControl(){
  </div>
 
  <div class="map" style="margin:18px 0">
- ${drawMap(i?i.position/10000:.45,!!i&&i.stage<9,i?i.stage:0)}
+ ${drawMap(i?i.position/CORRIDOR_METERS:.45,!!i&&i.stage<9,i?i.stage:0,i?(i.hospital||(recommendHospital(i.score)||{}).id):null)}
  </div>
  <small>Illustrative route and movement. Not GPS navigation.</small>
 
@@ -2235,13 +2380,23 @@ function incidentPanel(i){
  ${displayHospital?info("Sample distance",displayHospital.distance+" km"):""}
 
  <details>
- <summary>Why this recommendation?</summary>
+ <summary>Why this recommendation? (Severity &amp; Routing Breakdown)</summary>
+ <p style="font-size:14px">
+  <strong>Severity signals (${i.score}/100):</strong>
+  Speed ${Math.round(Math.min(i.speed/120,1)*25)}/25 ·
+  Impact ${Math.round(Math.min(i.impact/10,1)*45)}/45 ·
+  Rollover ${i.rollover?15:0}/15 ·
+  VRU (${i.vehicle}) ${i.vehicle==="PED"?15:i.vehicle==="2W"?12:3}/15.
+ </p>
  <p style="font-size:14px">
  ${i.score>=50?
  "The illustrative policy prioritizes an available ALS ambulance and requires CT, ICU and blood-bank capabilities at a ready hospital with beds.":
  "The illustrative policy selects nearby available resources and a ready hospital with beds."}
- Distances and capabilities are fictional.
  </p>
+ ${i.score>=50?(()=>{
+  const bypassed=state.hospitals.filter(x=>x.ready&&x.beds>0&&!(x.ct&&x.icu&&x.blood));
+  return bypassed.length?`<p style="font-size:13px;color:var(--amber)"><strong>Bypassed basic clinics:</strong> ${bypassed.map(x=>`${x.name} (${x.distance} km — lacks CT/ICU/Blood)`).join(", ")}</p>`:"";
+ })():""}
  </details>
 
  <div class="alert">This score and resource selection are not clinically
@@ -2370,42 +2525,33 @@ function toggleAvailability(id){
 
 /* HOSPITAL MANAGEMENT */
 
-function renderHospital(){
- const i=getIncident();
- const score=i&&i.stage<9?i.score:85;
- const rec=recommendHospital(score);
+function isHospitalEligible(h,score){
+ return h.ready&&h.beds>0&&(score<50||(h.ct&&h.icu&&h.blood));
+}
 
- return pageHead("Hospital & Trauma Network",
- "Modify fictional facility capacity and inspect capability-aware recommendations.")+
- `<div class="card" style="margin-bottom:22px">
- <h3>Current recommendation</h3>
- <div class="alert ${rec?"success":"critical"}">
- <strong>${rec?rec.name:"No suitable facility available"}</strong>
- ${rec?rec.distance+" km · "+rec.beds+" beds available":"Update demonstration capacity to continue."}
- </div>
- <p style="font-size:14px">
- Evaluating a demonstration score of ${score}/100.
- ${score>=50?"This scenario requires CT, ICU and blood-bank capabilities.":"This scenario checks readiness and capacity."}
- </p>
- <button class="btn secondary" onclick="go('control')">Return to Control Room</button>
- </div>
-
- <div class="grid2">
- ${state.hospitals.map(h=>`
- <div class="card hospital-card ${rec&&rec.id===h.id?"recommended":""}">
+function hospitalCardHTML(h,rec,score){
+ const eligible=isHospitalEligible(h,score);
+ const isRec=rec&&rec.id===h.id;
+ return `<div class="card hospital-card ${isRec?"recommended":""} ${!eligible?"unavailable":""}">
  <div class="row between">
  <h3 style="margin:0">${h.name}</h3>
- ${rec&&rec.id===h.id?`<span class="badge green">Recommended</span>`:""}
+ ${isRec?`<span class="badge green">Recommended</span>`:
+  eligible?`<span class="badge green">Available</span>`:
+  !h.ready||h.beds===0?`<span class="badge red">Unavailable</span>`:
+  `<span class="badge amber">Bypassed</span>`}
  </div>
  <p style="margin-top:10px">${h.type}</p>
 
  ${info("Sample distance",h.distance+" km")}
  ${info("Readiness",h.ready?"Ready":"Unavailable")}
 
- <div class="capabilities">
- <span class="badge ${h.ct?"green":"red"}">CT ${h.ct?"✓":"—"}</span>
- <span class="badge ${h.icu?"green":"red"}">ICU ${h.icu?"✓":"—"}</span>
- <span class="badge ${h.blood?"green":"red"}">Blood bank ${h.blood?"✓":"—"}</span>
+ <div class="capabilities" title="Click capability badges to toggle">
+ <button type="button" class="badge cap-toggle ${h.ct?"green":"red"}"
+ onclick="toggleCapability(${h.id},'ct')">CT ${h.ct?"✓":"—"}</button>
+ <button type="button" class="badge cap-toggle ${h.icu?"green":"red"}"
+ onclick="toggleCapability(${h.id},'icu')">ICU ${h.icu?"✓":"—"}</button>
+ <button type="button" class="badge cap-toggle ${h.blood?"green":"red"}"
+ onclick="toggleCapability(${h.id},'blood')">Blood bank ${h.blood?"✓":"—"}</button>
  </div>
 
  <div class="row between">
@@ -2428,12 +2574,85 @@ function renderHospital(){
  ${!h.ready||h.beds===0?`<div class="alert critical">
  Excluded: unavailable or no beds.</div>`:
  score>=50&&!(h.ct&&h.icu&&h.blood)?
- `<div class="alert">Excluded by the selected demonstration capability policy.</div>`:""}
+ `<div class="alert">Bypassed: high-severity crash requires CT, ICU and blood bank.</div>`:""}
 
  ${state.incidents.filter(i=>i.hospital===h.id&&i.stage>0&&i.stage<8).map(i=>
  `<div class="alert success">Incoming demonstration: ${i.id}</div>`).join("")}
- </div>`).join("")}
  </div>`;
+}
+
+function renderHospital(){
+ const i=getIncident();
+ const score=i&&i.stage<9?i.score:85;
+ const rec=recommendHospital(score);
+
+ const availableCares=[...state.hospitals]
+  .filter(h=>isHospitalEligible(h,score))
+  .sort((a,b)=>(rec&&rec.id===a.id?-1:rec&&rec.id===b.id?1:0)||a.distance-b.distance);
+
+ const unavailableCares=[...state.hospitals]
+  .filter(h=>!isHospitalEligible(h,score))
+  .sort((a,b)=>{
+   const aPolicy=a.ready&&a.beds>0?0:1;
+   const bPolicy=b.ready&&b.beds>0?0:1;
+   return aPolicy-bPolicy||a.distance-b.distance;
+  });
+
+ return pageHead("Hospital & Trauma Network",
+ "Available and capable trauma care is listed first, followed by bypassed or unavailable facilities.")+
+ `<div class="card" style="margin-bottom:22px">
+ <div class="row between">
+  <h3 style="margin:0">Current recommendation</h3>
+  <span class="badge ${availableCares.length?"green":"red"}">${availableCares.length} available · ${unavailableCares.length} unavailable/bypassed</span>
+ </div>
+ <div class="alert ${rec?"success":"critical"}">
+ <strong>${rec?rec.name:"No suitable facility available"}</strong>
+ ${rec?rec.distance+" km · "+rec.beds+" beds available":"Update demonstration capacity or capability flags to continue."}
+ </div>
+ <p style="font-size:14px">
+ Evaluating a demonstration score of ${score}/100.
+ ${score>=50?"High-severity policy requires CT, ICU and blood-bank capabilities (click capability badges below to toggle).":"This scenario checks readiness and capacity."}
+ </p>
+ <div class="row">
+  <button class="btn secondary" onclick="go('control')">Return to Control Room</button>
+  <button class="btn secondary" onclick="restoreAllHospitals()">Restore All Hospitals</button>
+ </div>
+ </div>
+
+ <div class="hospital-group">
+  <h3>Available &amp; Eligible Care (${availableCares.length})</h3>
+  <span class="badge green">Sorted by suitability &amp; distance</span>
+ </div>
+ ${availableCares.length?`<div class="grid2">
+ ${availableCares.map(h=>hospitalCardHTML(h,rec,score)).join("")}
+ </div>`:`<div class="card"><div class="empty">No available facilities match the current severity requirements.</div></div>`}
+
+ ${unavailableCares.length?`
+ <div class="hospital-group">
+  <h3>Unavailable / Bypassed Facilities (${unavailableCares.length})</h3>
+  <span class="badge amber">Excluded or out of capacity</span>
+ </div>
+ <div class="grid2">
+ ${unavailableCares.map(h=>hospitalCardHTML(h,rec,score)).join("")}
+ </div>`:""}`;
+}
+
+function toggleCapability(id,cap){
+ const h=state.hospitals.find(h=>h.id===id);
+ if(!h)return;
+ h[cap]=!h[cap];
+ log(h.name+" "+cap.toUpperCase()+" capability set to "+(h[cap]?"Yes":"No")+".");
+ save();
+ render();
+}
+
+function restoreAllHospitals(){
+ const defaults=initialState().hospitals;
+ state.hospitals=defaults;
+ log("All demonstration hospitals restored to default capacity.");
+ save();
+ render();
+ notify("Hospital capacities restored.");
 }
 
 function changeBeds(id,amount){
@@ -2498,9 +2717,80 @@ const guide={
  }
 };
 
+const crashSpecificSteps={
+ en:{
+  "2W":["Helmet & spinal caution","Do NOT remove the rider's helmet unless they are vomiting or not breathing. Keep head and neck aligned."],
+  "4W":["Check fuel leak & ignition","Turn off the vehicle ignition if safe, watch for leaking fuel, and do not pull trapped occupants unless there is fire."],
+  "PED":["Control visible bleeding","Apply firm, clean cloth pressure to active bleeding without pressing directly on protruding bone. Keep the person warm."],
+  "ROLL":["Rollover stabilization","Do not attempt to flip the vehicle. Stabilize the scene with hazard triangles and wait for ALS extrication."],
+  "GOOD_SAMARITAN":"Good Samaritan Law (Sec. 134A MV Act): Bystanders helping road crash victims in India are legally protected from civil/criminal liability and police harassment."
+ },
+ ta:{
+  "2W":["தலைக்கவசம் & முதுகெலும்பு எச்சரிக்கை","வாந்தி அல்லது மூச்சுத் திணறல் இல்லையெனில் தலைக்கவசத்தை அகற்ற வேண்டாம். தலை மற்றும் கழுத்தை அசைக்காமல் வைத்திருங்கள்."],
+  "4W":["எரிபொருள் கசிவு & இக்னிஷன்","பாதுகாப்பாக இருந்தால் வாகனத்தின் இக்னிஷனை அணைக்கவும். தீ ஆபத்து இல்லையெனில் சிக்கியவர்களை இழுக்க வேண்டாம்."],
+  "PED":["ரத்தப்போக்கை கட்டுப்படுத்துங்கள்","காயத்தின் மீது சுத்தமான துணியால் மெதுவாக அழுத்தம் கொடுத்து ரத்தப்போக்கைத் தடுக்கவும்."],
+  "ROLL":["வாகனம் கவிழ்ந்த நிலை","வாகனத்தைத் திருப்ப முயற்சிக்க வேண்டாம். எச்சரிக்கை முக்கோணம் வைத்து அவசரக் குழு வரும் வரை காத்திருக்கவும்."],
+  "GOOD_SAMARITAN":"நல்ல சமாரியர் சட்டம் (பிரிவு 134A): இந்தியாவில் சாலை விபத்துகளில் உதவுபவர்களுக்கு சட்டப் பாதுகாப்பு உள்ளது."
+ },
+ hi:{
+  "2W":["हेलमेट और रीढ़ की सावधानी","जब तक उल्टी या साँस की समस्या न हो, सवार का हेलमेट न उतारें। सिर और गर्दन को स्थिर रखें।"],
+  "4W":["ईंधन रिसाव और इग्निशन जाँचें","सुरक्षित हो तो वाहन का इग्निशन बंद करें। आग का खतरा न हो तो फंसे व्यक्ति को बाहर न खींचें।"],
+  "PED":["रक्तस्राव रोकें","चोट पर साफ कपड़े से हल्का दबाव डालकर खून बहना रोकें और घायल को गर्म रखें।"],
+  "ROLL":["रोलओवर सुरक्षा","गाड़ी को पलटने की कोशिश न करें। चेतावनी चिह्न लगाएँ और एम्बुलेंस आने तक प्रतीक्षा करें।"],
+  "GOOD_SAMARITAN":"गुड समैरिटन कानून (धारा 134A MV Act): भारत में सड़क दुर्घटना पीड़ितों की मदद करने वालों को कानूनी संरक्षण प्राप्त है।"
+ }
+};
+
+let sharedBystander=null;
+
+function getBystanderContext(){
+ const i=getIncident();
+ if(sharedBystander)return sharedBystander;
+ if(i)return {id:i.id,vehicle:i.vehicle,rollover:i.rollover,score:i.score,stage:i.stage,ambulance:i.ambulance};
+ return {id:null,vehicle:state.vehicle,rollover:state.rollover,score:severity(telemetry()),stage:0,ambulance:null};
+}
+
+function getBystanderSteps(lang,ctx){
+ const base=(guide[lang]||guide.en).steps;
+ const spec=crashSpecificSteps[lang]||crashSpecificSteps.en;
+ const extra=[];
+ if(ctx.vehicle==="2W")extra.push(spec["2W"]);
+ else if(ctx.vehicle==="PED")extra.push(spec["PED"]);
+ else extra.push(spec["4W"]);
+ if(ctx.rollover)extra.push(spec["ROLL"]);
+ return [base[0],base[1],...extra,base[2],base[3],base[4]];
+}
+
+function bystanderShareURL(ctx){
+ const base=location.href.split("?")[0].split("#")[0];
+ const params=new URLSearchParams({
+  bystander:"1",
+  v:ctx.vehicle||"2W",
+  r:ctx.rollover?"1":"0",
+  s:String(ctx.score||75),
+  id:ctx.id||"DEMO"
+ });
+ return base+"?"+params.toString();
+}
+
+async function copyBystanderLink(){
+ const ctx=getBystanderContext();
+ const url=bystanderShareURL(ctx);
+ try{
+  await navigator.clipboard.writeText(url);
+  notify("Zero-login Bystander SMS link copied.");
+ }catch(e){
+  prompt("Copy this Zero-Login Bystander SMS link:",url);
+ }
+}
+
 function renderBystander(){
  const g=guide[state.language]||guide.en;
- const i=getIncident();
+ const spec=crashSpecificSteps[state.language]||crashSpecificSteps.en;
+ const ctx=getBystanderContext();
+ const steps=getBystanderSteps(state.language,ctx);
+ const shareUrl=bystanderShareURL(ctx);
+
  return pageHead(g.title,g.intro)+
  `<div class="app-grid">
  <div class="stack">
@@ -2519,6 +2809,13 @@ function renderBystander(){
  </div>
 
  <div class="card">
+ <h3>Zero-Login SMS Link</h3>
+ <p style="font-size:14px">Instant crash-specific link (${ctx.vehicle}${ctx.rollover?" · Rollover":""}) for bystanders—no app login required.</p>
+ <div class="code" style="font-size:12px;word-break:break-all">${escapeHTML(shareUrl)}</div>
+ <button class="btn secondary full" onclick="copyBystanderLink()">Copy Bystander SMS Link</button>
+ </div>
+
+ <div class="card">
  <h3>Real emergency?</h3>
  <p>In India, contact emergency services directly.</p>
  <a class="btn danger full" href="tel:112"
@@ -2530,18 +2827,26 @@ function renderBystander(){
 
  <div class="card">
  <h3>Demonstration response</h3>
- ${i?
- info("Incident",i.id)+
- info("Status",stages[i.stage])+
- info("Ambulance",i.ambulance||"Awaiting assignment"):
- `<p>No active demonstration incident.</p>`}
+ ${ctx.id?
+ info("Incident",ctx.id)+
+ info("Crash profile",ctx.vehicle+(ctx.rollover?" · Rollover":"")+" · Score "+ctx.score+"/100")+
+ info("Status",stages[ctx.stage||0])+
+ info("Ambulance",ctx.ambulance||"Awaiting assignment"):
+ `<p>Showing profile for ${ctx.vehicle}${ctx.rollover?" (Rollover)":""}. Trigger a crash for full dispatch tracking.</p>`}
  </div>
  </div>
 
  <div class="card">
- <h3>General guidance</h3>
+ <div class="row between">
+  <h3 style="margin:0">Crash-specific guidance (${ctx.vehicle}${ctx.rollover?" · Rollover":""})</h3>
+  <span class="badge green">Good Samaritan Compliant</span>
+ </div>
 
- ${g.steps.map((s,index)=>`
+ <div class="alert success" style="margin-top:14px">
+  ${spec.GOOD_SAMARITAN}
+ </div>
+
+ ${steps.map((s,index)=>`
  <div class="guide-step">
  <div class="step-index">${index+1}</div>
  <div>
@@ -2567,13 +2872,15 @@ function changeLanguage(value){
 }
 
 function readGuide(){
- const g=guide[state.language];
- speak(g.steps.map(s=>s.join(". ")).join(". "),g.voice,true);
+ const g=guide[state.language]||guide.en;
+ const steps=getBystanderSteps(state.language,getBystanderContext());
+ speak(steps.map(s=>s.join(". ")).join(". "),g.voice,true);
 }
 
 function readStep(n){
- const g=guide[state.language];
- speak(g.steps[n].join(". "),g.voice,true);
+ const g=guide[state.language]||guide.en;
+ const steps=getBystanderSteps(state.language,getBystanderContext());
+ if(steps[n])speak(steps[n].join(". "),g.voice,true);
 }
 
 /* ANALYTICS */
@@ -2626,10 +2933,10 @@ function renderAnalytics(){
 
  <div class="card" style="margin-top:22px">
  <h3>Near-miss concentration</h3>
- <p>Reports within 500 metres of configured demonstration blackspots.</p>
+ <p>Reports within 1.5 km of configured NH-48 blackspots.</p>
 
  ${blackspots.map(b=>{
- const count=state.misses.filter(m=>Math.abs(m.position-b.at)<=500).length;
+ const count=state.misses.filter(m=>Math.abs(m.position-b.at)<=1500).length;
  return `<div class="chart-row">
  <div class="row between"><span>${b.name}</span><b>${count}</b></div>
  <div class="bar"><div class="bar-fill"
@@ -2763,6 +3070,7 @@ function resetDemo(){
  $("crashModal").hidden=true;
  if(window.speechSynthesis)speechSynthesis.cancel();
  stopCamera();
+ stopVisionAuto();
 
  state=initialState();
  save();
@@ -2793,6 +3101,22 @@ window.addEventListener("online",()=>{
 window.addEventListener("offline",()=>{
  notify("Browser is offline. Local simulation remains available.");
 });
+
+(()=>{
+ const params=new URLSearchParams(location.search);
+ if(params.get("bystander")==="1"){
+  const v=params.get("v");
+  sharedBystander={
+   id:params.get("id")||"SMS-LINK",
+   vehicle:(v==="2W"||v==="4W"||v==="PED")?v:"2W",
+   rollover:params.get("r")==="1",
+   score:Math.min(100,Math.max(0,Number(params.get("s"))||75)),
+   stage:0,
+   ambulance:null
+  };
+  go("bystander");
+ }
+})();
 
 </script>
 </body>
